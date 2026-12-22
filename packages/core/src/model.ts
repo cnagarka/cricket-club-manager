@@ -4,17 +4,28 @@ export type Player = { id:string; name:string; availability:Availability; shareM
 export type Car = { id:string; ownerId:string; reimbursement:number; method:"offset"|"separate"; reimbursed:boolean; note:string };
 export type Match = {id:string; title:string; opponent:string; date:string; time:string; venue:string; meeting:string; dress:string; notes:string; status:"Draft"|"Confirmed"|"Completed"|"Cancelled"; fee:number; other:number; players:Player[]; cars:Car[] };
 export type RosterPlayer = {id:string; name:string};
-export type State = {clubName:string;matches:Match[]; roster:RosterPlayer[]; selected:string};
+export type State = {clubName:string;defaultCarExpense?:number;matches:Match[]; roster:RosterPlayer[]; selected:string};
 // Native clients configure their platform RNG before creating any records.
 let idFactory: () => string = () => globalThis.crypto.randomUUID();
 export function setIdFactory(factory: () => string) { idFactory = factory; }
 export const uid = () => idFactory();
 export const initialNames: string[] = [];
+// Older saved workspaces omit this preference; retain the historical default.
+export const DEFAULT_CAR_EXPENSE = 500;
+export function defaultCarExpense(state: Pick<State, "defaultCarExpense">): number {
+  const value = state.defaultCarExpense;
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? cents(value) / 100 : DEFAULT_CAR_EXPENSE;
+}
+export function createCar(ownerId: string, expense: number): Car {
+  if (!Number.isFinite(expense) || expense < 0) throw new Error("Car expense must be a non-negative amount.");
+  return {id:uid(),ownerId,reimbursement:cents(expense)/100,method:"offset",reimbursed:false,note:""};
+}
 export function emptyMatch(roster:RosterPlayer[]):Match {
   return { id: uid(), title:"", opponent:"", date:"", time:"", venue:"", meeting:"",dress:"Colour", notes:"", status:"Draft", fee:0, other:0, cars:[], players: roster.map(p=>({ ...p,availability:"Awaiting",shareMatch:false,travel:"Undecided",paid:0,payoutPaid:false,note:"" })) };
 }
 export function freshState():State {
-  const roster=initialNames.map((name,i)=>({id:"p"+i,name})); const match=emptyMatch(roster); return {clubName:"Cricket Club",roster,matches:[match],selected:match.id};
+  const roster=initialNames.map((name,i)=>({id:"p"+i,name})); const match=emptyMatch(roster); return {clubName:"Cricket Club",defaultCarExpense:DEFAULT_CAR_EXPENSE,roster,matches:[match],selected:match.id};
 }
 export const rupees=(amount:number)=>"₹"+amount.toLocaleString("en-IN",{minimumFractionDigits:0,maximumFractionDigits:2});
 export const cents=(amount:number)=>Math.max(0,Math.round((Number(amount)||0)*100));

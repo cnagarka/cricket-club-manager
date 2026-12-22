@@ -32,12 +32,13 @@ Expo exports JavaScript bundles rather than APK/IPA packages. A signed build req
 Use synthetic names only, e.g. Driver A, Passenger B, Self Traveller C.
 
 1. Create a club and fixture. Add the three players, set them Available and verify all are included in the match fee.
-2. Enter ₹3,000 match fee. Add Driver A's car with the default ₹500; assign Passenger B to that car, and set Self Traveller C to Self travel.
+2. Enter ₹3,000 match fee. In Travel, set the default expense to ₹500, add Driver A's car and confirm the individual car expense is editable. Assign Passenger B to that car and set Self Traveller C to Self travel.
 3. Verify the ₹1,000 match share per participant, ₹250 travel share for each car traveller, zero car share for the self traveller, and ₹500 driver credit. Net dues: ₹750, ₹1,250, ₹1,000. Total due ₹3,000.
 4. Change the driver reimbursement to separate payment. Verify gross dues become ₹3,500; mark the ₹500 reimbursement settled.
 5. Record a partial payment, check outstanding amounts, and share/copy the summary.
 6. Restart the app. Verify the match, cars and payments persist. Create a new fixture and check that roster is reused but payments and assignments are reset.
 7. If an expense has no participants/travellers, check the unallocated-expense warning.
+8. Change the default car expense to ₹750 and add a new car: it should start at ₹750. Existing cars must keep their prior amounts. Set a car expense to ₹0 and confirm no travel cost or reimbursement is allocated for it.
 
 ## Data and privacy
 
