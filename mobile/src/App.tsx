@@ -5,7 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import * as Crypto from "expo-crypto";
 import * as Clipboard from "expo-clipboard";
 import {
-  calculate, dateLabel, emptyMatch, fixtureSummary, freshState, matchLabel, paymentSummary, rupees, setIdFactory, uid,
+  calculate, createCar, defaultCarExpense, dateLabel, emptyMatch, fixtureSummary, freshState, matchLabel, paymentSummary, rupees, setIdFactory, uid,
   type Availability, type Car, type Match, type Player, type State
 } from "@cricket-club/core";
 import { readClubState, writeClubState } from "./storage";
@@ -93,8 +93,8 @@ function Manager(){
   }));
   const markAvailability=(p:Player,v:Availability)=>player(p.id,{availability:v,...(v==="Available"?{shareMatch:true}:v==="Unavailable"?{shareMatch:false,travel:"Undecided"}:{})});
   const addCar=()=>{
-    if(!m||!carOwner||m.cars.some(c=>c.ownerId===carOwner))return;
-    const c:Car={id:uid(),ownerId:carOwner,reimbursement:500,method:"offset",reimbursed:false,note:""};
+    if(!m||!state||!carOwner||m.cars.some(c=>c.ownerId===carOwner))return;
+    const c=createCar(carOwner,defaultCarExpense(state));
     patch(x=>({...x,cars:[...x.cars,c],players:x.players.map(p=>p.id===carOwner?{...p,travel:c.id}:p)}));
     setCarOwner("");
   };
@@ -165,12 +165,15 @@ function Manager(){
           <SectionHeader title="Travel planner" description="Pooled car expenses are shared only by actual car travellers, not self-travellers."/>
           <View style={st.two}><Stat label="Cars" value={String(m.cars.length)}/><Stat label="Travellers" value={String(a.travellers.length)}/></View>
           <View style={st.two}><Stat label="Travel total" value={rupees(a.travelTotal)}/><Stat label="Per traveller" value={rupees(a.travellers.length?a.travelTotal/a.travellers.length:0)}/></View>
-          <Card title="Add a car" subtitle="Reimbursement starts at ₹500 and is editable. The owner is assigned automatically.">
+          <Card title="Default car expense" subtitle="This preference applies only to newly added cars. Existing cars and previous matches keep their own editable amounts.">
+            <MoneyField label="Default expense per new car (₹)" value={defaultCarExpense(state)} onChange={defaultCarExpense=>setState(prev=>prev?{...prev,defaultCarExpense}:prev)}/>
+          </Card>
+          <Card title="Add a car" subtitle={"New car expense is prefilled at "+rupees(defaultCarExpense(state))+". Change each car's actual cost independently. The owner is assigned automatically."}>
             <Picker label="Car owner" value={carOwner} options={m.players.filter(p=>!m.cars.some(c=>c.ownerId===p.id)).map(p=>({label:p.name,value:p.id}))} onSelect={setCarOwner} placeholder="Choose a player"/>
             <Button label="+ Add car" onPress={addCar} disabled={!carOwner}/>
           </Card>
           {m.cars.map(c=>{const owner=m.players.find(p=>p.id===c.ownerId);const riders=m.players.filter(p=>p.travel===c.id);return <Card key={c.id} title={(owner?.name||"Owner")+"'s car"} subtitle={riders.length+" actual traveller(s)"}>
-            <MoneyField label="Reimbursement (₹)" value={c.reimbursement} onChange={reimbursement=>car(c.id,{reimbursement})}/>
+            <MoneyField label="Car expense / reimbursement (₹)" value={c.reimbursement} onChange={reimbursement=>car(c.id,{reimbursement})}/>
             <Picker label="Settlement method" value={c.method} options={[{label:"Deduct from owner's dues",value:"offset"},{label:"Separate reimbursement",value:"separate"}]} onSelect={v=>car(c.id,{method:v as Car["method"],reimbursed:false})}/>
             {c.method==="separate"&&<Toggle label="Reimbursement paid" value={c.reimbursed} onChange={reimbursed=>car(c.id,{reimbursed})}/>}
             <Field label="Pickup / car notes" value={c.note} onChangeText={note=>car(c.id,{note})} placeholder="Optional"/>

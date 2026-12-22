@@ -7,7 +7,7 @@ An open-source match-day management tool for grassroots and recreational cricket
 - Organise fixtures, availability and the actual match-fee participants.
 - Assign players to cars or self-travel.
 - Calculate contributions in INR; the match fee is split between fee participants and pooled car expenses are split **only among actual car travellers**.
-- Award car-owner reimbursement credits (₹500 per car by default, editable) or track separate reimbursements.
+- Configure the default car expense, edit each car’s actual expense (including zero), and award car-owner credits or track separate reimbursements. The default starts at ₹500 and never changes existing car expenses retroactively.
 - Track full and partial payments, pending collections, and residual payouts.
 - Generate WhatsApp-ready fixture plans and contribution summaries.
 
