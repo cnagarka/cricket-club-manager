@@ -1,0 +1,67 @@
+export type Availability = "Awaiting" | "Available" | "Unavailable" | "Maybe";
+export type Travel = "Undecided" | "Self" | string;
+export type Player = { id:string; name:string; availability:Availability; shareMatch:boolean; travel:Travel; paid:number; payoutPaid:boolean; note:string };
+export type Car = { id:string; ownerId:string; reimbursement:number; method:"offset"|"separate"; reimbursed:boolean; note:string };
+export type Match = {id:string; title:string; opponent:string; date:string; time:string; venue:string; meeting:string; dress:string; notes:string; status:"Draft"|"Confirmed"|"Completed"|"Cancelled"; fee:number; other:number; players:Player[]; cars:Car[] };
+export type RosterPlayer = {id:string; name:string};
+export type State = {clubName:string;matches:Match[]; roster:RosterPlayer[]; selected:string};
+// Native clients configure their platform RNG before creating any records.
+let idFactory: () => string = () => globalThis.crypto.randomUUID();
+export function setIdFactory(factory: () => string) { idFactory = factory; }
+export const uid = () => idFactory();
+export const initialNames: string[] = [];
+export function emptyMatch(roster:RosterPlayer[]):Match {
+  return { id: uid(), title:"", opponent:"", date:"", time:"", venue:"", meeting:"",dress:"Colour", notes:"", status:"Draft", fee:0, other:0, cars:[], players: roster.map(p=>({ ...p,availability:"Awaiting",shareMatch:false,travel:"Undecided",paid:0,payoutPaid:false,note:"" })) };
+}
+export function freshState():State {
+  const roster=initialNames.map((name,i)=>({id:"p"+i,name})); const match=emptyMatch(roster); return {clubName:"Cricket Club",roster,matches:[match],selected:match.id};
+}
+export const rupees=(amount:number)=>"₹"+amount.toLocaleString("en-IN",{minimumFractionDigits:0,maximumFractionDigits:2});
+export const cents=(amount:number)=>Math.max(0,Math.round((Number(amount)||0)*100));
+export const dateLabel=(date:string)=>{
+  if (!date) return "Date not set";
+  const value = new Date(date+"T12:00:00");
+  return Number.isNaN(value.getTime()) ? date : value.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+};
+export const matchLabel=(m:Match)=>m.title.trim()|| (m.opponent.trim()?"vs "+m.opponent:"Untitled fixture");
+function split(total:number, people:Player[]):Map<string,number>{
+  const n=people.length;
+  return new Map(people.map((p,i)=>[p.id, n?Math.floor(total/n)+(i<total%n?1:0):0]));
+}
+export function calculate(m:Match) {
+  const feeMembers=m.players.filter(p=>p.shareMatch);
+  const travellers=m.players.filter(p=>m.cars.some(c=>c.id===p.travel));
+  const feeTotal=cents(m.fee)+cents(m.other);
+  const travelTotal=m.cars.reduce((sum,c)=>sum+cents(c.reimbursement),0);
+  const feeShares=split(feeTotal,feeMembers), travelShares=split(travelTotal,travellers);
+  const lines=m.players.map(p=>{
+    const matchShare=(feeShares.get(p.id)||0), travelShare=(travelShares.get(p.id)||0);
+    const owned=m.cars.filter(c=>c.ownerId===p.id);
+    const credit=owned.filter(c=>c.method==="offset").reduce((sum,c)=>sum+cents(c.reimbursement),0);
+    const separate=owned.filter(c=>c.method==="separate").reduce((sum,c)=>sum+cents(c.reimbursement),0);
+    const net=matchShare+travelShare-credit, due=Math.max(net,0), payout=Math.max(-net,0);
+    const paid=cents(p.paid);
+    return {p,matchShare:matchShare/100,travelShare:travelShare/100,credit:credit/100,separate:separate/100,due:due/100,payout:payout/100,paid:paid/100,balance:Math.max(0,due-paid)/100,overpaid:Math.max(0,paid-due)/100,active:p.shareMatch||travellers.some(t=>t.id===p.id)||owned.length>0||paid>0};
+  });
+  const totalDue=lines.reduce((s,r)=>s+cents(r.due),0)/100;
+  const collected=lines.reduce((s,r)=>s+cents(r.paid),0)/100;
+  const outstanding=lines.reduce((s,r)=>s+cents(r.balance),0)/100;
+  const separatePending=m.cars.filter(c=>c.method==="separate"&&!c.reimbursed).reduce((s,c)=>s+cents(c.reimbursement),0)/100;
+  const negative=lines.reduce((s,r)=>s+(r.p.payoutPaid?0:cents(r.payout)),0)/100;
+  const unallocated=(feeMembers.length?0:feeTotal)+(travellers.length?0:travelTotal);
+  return {feeMembers,travellers,feeTotal:feeTotal/100,travelTotal:travelTotal/100,total:(feeTotal+travelTotal)/100,lines,totalDue,collected,outstanding,separatePending,negative,unallocated:unallocated/100};
+}
+export function paymentSummary(m:Match, clubName = "Cricket Club") {
+  const a=calculate(m);
+  const lines=["🏏 *"+clubName+" – Match Contribution*",matchLabel(m)+" | "+dateLabel(m.date),m.venue?"Venue: "+m.venue:"","", "Match Fee – "+rupees(m.fee),...(m.other?["Other Expenses – "+rupees(m.other)]:[]),"Travel – "+rupees(a.travelTotal),"Total Expenses – "+rupees(a.total),"", "Individual Contribution:", ...a.lines.filter(r=>r.active).map((r,i)=>{
+    const driver=m.cars.some(c=>c.ownerId===r.p.id);
+    const status=r.balance===0&&r.due>0?"✅":r.paid>0?"🟡":r.due===0?"—":"⬜";
+    return (i+1)+". "+r.p.name+" – "+rupees(r.due)+(driver?" 🚗":"")+" "+status+(r.paid>0&&r.balance>0?" ("+rupees(r.paid)+" paid; "+rupees(r.balance)+" pending)":"")+(r.payout?" | payout "+rupees(r.payout)+(r.p.payoutPaid?" ✅":" pending"):"")+(r.overpaid?" | excess "+rupees(r.overpaid):"");
+  }),"", "Collected – "+rupees(a.collected),"Pending Collections – "+rupees(a.outstanding)];
+  if(m.cars.length) lines.push("","Car reimbursements:",...m.cars.map(c=>{const p=m.players.find(p=>p.id===c.ownerId);return (p?.name||"Unknown owner")+" – "+rupees(c.reimbursement)+" "+(c.method==="offset"?"(adjusted in dues)":c.reimbursed?"✅ paid":"⬜ to reimburse")}));
+  if(a.unallocated) lines.push("⚠ Unallocated expenses – "+rupees(a.unallocated));
+  return lines.filter((s,i)=>s!==""||i>2).join("\n");
+}
+export function fixtureSummary(m:Match, clubName = "Cricket Club") {
+  return ["🏏 *"+clubName+" – Match Plan*",matchLabel(m),dateLabel(m.date)+(m.time?" | "+m.time:""),m.venue?"Venue: "+m.venue:"",m.meeting?"Meet: "+m.meeting:"",m.dress?"Kit: "+m.dress:"","", "*Available Players*",...m.players.filter(p=>p.availability==="Available").map((p,i)=>(i+1)+". "+p.name+(p.note?" ("+p.note+")":"")),"","*Travel Plan*",...m.cars.map(c=>"🚗 "+(m.players.find(p=>p.id===c.ownerId)?.name||"Car")+": "+m.players.filter(p=>p.travel===c.id).map(p=>p.name).join(", ")), "Self travel: "+m.players.filter(p=>p.travel==="Self").map(p=>p.name).join(", "),m.notes||""].join("\n");
+}

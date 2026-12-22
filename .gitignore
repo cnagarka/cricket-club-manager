@@ -7,3 +7,10 @@ dist/
 !.env.example
 *.tsbuildinfo
 .DS_Store
+
+# Expo local state and platform build outputs
+.expo/
+mobile/.expo/
+mobile/dist/
+mobile/android/
+mobile/ios/
