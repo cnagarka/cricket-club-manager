@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Cricket Club Manager",
+    "slug": "cricket-club-manager",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "cricketclubmanager",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.cricketclubmanager.app"
+    },
+    "android": {
+      "package": "com.cricketclubmanager.app"
+    }
+  }
+}

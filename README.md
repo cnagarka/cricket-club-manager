@@ -16,7 +16,7 @@ An open-source match-day management tool for grassroots and recreational cricket
 Requires Node.js 22.13+.
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
@@ -28,15 +28,34 @@ npm run build
 npm run preview
 ```
 
+## Android and iOS MVP
+
+The `mobile/` workspace is a React Native application built with Expo SDK 58. It shares the same TypeScript accounting engine as the web app in `packages/core/`.
+
+```sh
+npm ci
+npm run mobile
+```
+
+Run the mobile type check and export both JavaScript bundles:
+
+```sh
+npm run typecheck:mobile
+npm run export:android --workspace @cricket-club/mobile
+npm run export:ios --workspace @cricket-club/mobile
+```
+
+See [mobile setup and test guide](mobile/README.md).
+
 ## Project status
 
-Version 0.1 is a responsive web MVP, not yet a native Android/iOS app. Club data is saved in the user's current browser using local storage. It does **not** send payment information, authenticate users or synchronise records between devices. Clearing browser data removes records. Start with a blank squad and use the club name field to personalise the workspace.
+Both the web and mobile MVP start with a blank squad and a configurable club name. Web data is stored in the browser; mobile data is stored on the current device via native AsyncStorage. These are separate local stores, not synchronised. Clearing app/browser data can remove records. No club data is sent to a server and the app does not execute payments or authenticate users. Sharing is initiated by the user.
 
-The calculation model in `src/model.ts` is independent of the UI and can be reused by future native clients. The storage adapter in `src/storage.ts` is isolated so an authenticated backend or native storage can replace it.
+The mobile app is a source-code MVP, not a signed APK, TestFlight build or released store application. It still needs device testing, cloud sync, account security and store readiness.
 
 ## Roadmap
 
-1. Android/iOS application using a shared TypeScript domain model.
+1. Android/iOS MVP using a shared TypeScript domain model — implemented; device testing pending.
 2. Club accounts, invitation and role-based access.
 3. Server-side persistence and cross-device sync, including conflict handling and export/backup.
 4. Multi-club support, reusable squad lists and recurring fixtures.

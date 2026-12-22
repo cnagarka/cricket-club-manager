@@ -1,0 +1,8 @@
+{
+  "name": "@cricket-club/core",
+  "version": "0.1.0",
+  "private": true,
+  "main": "src/model.ts",
+  "types": "src/model.ts",
+  "type": "module"
+}

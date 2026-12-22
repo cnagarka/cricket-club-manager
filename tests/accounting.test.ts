@@ -54,3 +54,16 @@ test("payment summary uses configurable club name and local currency",()=>{
   assert(message.includes("Example Club – Match Contribution"));
   assert(message.includes("Travel – ₹1,000"));
 });
+
+test("residual owner credits become payouts instead of negative dues",()=>{
+  const match=emptyMatch([{id:"driver",name:"Driver"},{id:"rider",name:"Rider"}]);
+  match.cars=[{id:"one",ownerId:"driver",reimbursement:500,method:"offset",reimbursed:false,note:""}];
+  match.players.forEach(p=>p.travel="one");
+  const result=calculate(match);
+  assert.equal(result.lines[0].due,0);
+  assert.equal(result.lines[0].payout,250);
+  assert.equal(result.lines[1].due,250);
+  assert.equal(result.negative,250);
+  match.players[0].payoutPaid=true;
+  assert.equal(calculate(match).negative,0);
+});
