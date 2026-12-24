@@ -7,7 +7,7 @@ The **Deploy Cloudflare Pages** workflow builds the current web app with its exi
 ## One-time setup
 
 1. Create a scoped Cloudflare API token with Account → Cloudflare Pages → Edit, restricted to the intended Cloudflare account.
-2. In GitHub → Settings → Secrets and variables → Actions, add the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+2. In GitHub → Settings → Secrets and variables → Actions, create an environment named `production`, limit its deployment branches to `main`, and add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as environment secrets. Delete any repository-level copies.
 3. Run **Actions → Deploy Cloudflare Pages → Run workflow**, selecting `main`. Subsequent pushes to `main` deploy automatically. The workflow fails if required secrets are missing or the target project does not match.
 4. Confirm the workflow completes successfully and visit the production sign-in page and [/how-to-use](https://crickettclubmanager.pages.dev/how-to-use).
 

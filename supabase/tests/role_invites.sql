@@ -6,7 +6,7 @@ insert into auth.users(id,email) values
 ('44444444-4444-4444-8444-444444444444','outsider@example.invalid');
 set local role authenticated;
 do $$
-declare c uuid; mgr uuid; treas uuid; revoked uuid; reused uuid; s jsonb := '{"clubName":"Fixture test","defaultCarExpense":500,"roster":[],"selected":"m","matches":[{"id":"m","title":"Match","fee":100,"other":0,"players":[{"id":"p","name":"Player","paid":10,"payoutPaid":false}],"cars":[{"id":"c","ownerId":"p","reimbursement":50,"method":"offset","reimbursed":false}]}]}'::jsonb; r bigint;
+declare c uuid; mgr uuid; treas uuid; revoked uuid; reused uuid; s jsonb := '{"clubName":"Fixture test","defaultCarExpense":500,"roster":[],"selected":"m","matches":[{"id":"m","title":"Match","opponent":"","date":"","time":"","venue":"","meeting":"","dress":"","notes":"","status":"Draft","fee":100,"other":0,"players":[{"id":"p","name":"Player","availability":"Awaiting","shareMatch":false,"travel":"Undecided","paid":10,"payoutPaid":false,"note":""}],"cars":[{"id":"c","ownerId":"p","reimbursement":50,"method":"offset","reimbursed":false,"note":""}]}]}'::jsonb; r bigint;
 begin
 perform set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
 c:=public.ccm_create_club(s);
