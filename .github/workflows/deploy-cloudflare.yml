@@ -13,7 +13,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
   deploy:
+    needs: checks
+    environment: production
     name: Test, build and deploy the existing production site
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04

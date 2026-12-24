@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  workflow_call:
   pull_request:
     branches: [main]
   push:
@@ -39,3 +40,29 @@ jobs:
         run: npm run export:android --workspace @cricket-club/mobile
       - name: Export iOS JavaScript bundle
         run: npm run export:ios --workspace @cricket-club/mobile
+
+  database:
+    name: Database authorization tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci_only
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Apply migrations and run SQL tests
+        env:
+          PGPASSWORD: ci_only
+        run: |
+          set -euo pipefail
+          for file in supabase/tests/bootstrap_ci.sql supabase/migrations/*.sql \
+            supabase/tests/access_control.sql supabase/tests/role_invites.sql supabase/tests/hardening.sql; do
+            psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f "$file"
+          done

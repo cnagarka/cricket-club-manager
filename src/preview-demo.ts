@@ -37,7 +37,7 @@ export function demoRpc(name:string,p:Record<string,unknown>):unknown{
     case "ccm_list_members":requireOwner(c);return c.members;
     case "ccm_list_invites":requireOwner(c);return live;
     case "ccm_revoke_invite":requireOwner(c);c.invites=c.invites.filter(x=>x.code!==code);write(c);return null;
-    case "ccm_remove_member":requireOwner(c);c.members=c.members.filter(m=>m.role==="owner"||m.user_id!==p.p_user);write(c);return null;
+    case "ccm_remove_member":requireOwner(c);c.members=c.members.filter(m=>m.role==="owner"||m.user_id!==p.p_user);c.invites=[];write(c);return null;
     default:throw Error("Unavailable in preview");
   }
 }
