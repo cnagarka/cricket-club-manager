@@ -1,0 +1,15 @@
+.scorecard-panel h2{display:flex;align-items:center;gap:.5rem}
+.scorecard-panel form,.squad-import-body,.squad-review{display:grid;gap:.75rem;min-width:0}
+.scorecard-panel form .primary,.squad-import-body>.outline,.squad-review .primary{justify-self:start}
+.scorecard-panel textarea,.squad-import textarea{width:100%;resize:vertical;min-width:0}
+.scorecard-saved{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;margin-bottom:.75rem}
+.scorecard-saved a{display:inline-flex;align-items:center;gap:.35rem;color:#17623e;font-weight:700}
+.scorecard-help{font-size:.85rem;line-height:1.5;color:var(--muted,#59665e);margin:.6rem 0}
+.scorecard-error{color:#a32626;font-size:.9rem}
+.squad-import{padding:.75rem 0;border-bottom:1px solid #e0e7e1;margin-bottom:.75rem}
+.squad-import-body{margin-top:.75rem;padding:1rem;border:1px solid #d8e4db;border-radius:12px;background:#f6f9f6}
+.squad-preview-list{list-style:none;padding:0;margin:0;max-height:18rem;overflow:auto;border:1px solid #d8e4db;border-radius:8px;background:#fff}
+.squad-preview-list li{display:flex;justify-content:space-between;align-items:center;gap:.7rem;padding:.65rem;border-bottom:1px solid #e1e8e2;overflow-wrap:anywhere}
+.squad-preview-list li:last-child{border:0}
+.squad-preview-list small{font-weight:600;text-align:right;flex-shrink:0;max-width:50%}
+.import-ok{color:#17623e}.import-skip{color:#775326}
