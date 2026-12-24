@@ -5,6 +5,7 @@ import { steps, faqs, type GuideFigure, type GuideStep } from "./content";
 import annotations from "./annotations.json";
 import "../styles.css";
 import "./guide.css";
+import "../brand-refresh.css";
 
 type Spot = {x:number;y:number};
 const spots = annotations as Record<string, Spot[]>;
@@ -76,7 +77,7 @@ function Guide() {
   return <div className="guide-page">
     <a className="guide-skip" href="#guide-main">Skip to guide</a>
     <header className="guide-top"><div className="guide-top-inner">
-      <a href={guideHref} className="guide-brand"><div className="brand-mark" aria-hidden="true"><span className="bat"/><span className="ball"/></div><span>Cricket Club Manager<small>Match manager</small></span></a>
+      <a href={guideHref} className="guide-brand"><img className="brand-mark" src="/brand-mark.png" alt="" width="45" height="45"/><span>Cricket Club Manager</span></a>
       <nav aria-label="Main navigation"><a className="guide-current" href="/how-to-use" aria-current="page"><BookOpen size={17}/> How to Use</a><a className="primary guide-cta" href={guideHref}>Get Started <ArrowRight size={17}/></a></nav>
     </div></header>
     <main className="guide-container" id="guide-main">

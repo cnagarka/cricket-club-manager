@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useState} from "react";
 import type {Session} from "@supabase/supabase-js";
-import {Cloud, LogIn, LogOut, Plus, Users, RefreshCw, Copy, ShieldCheck, BookOpen} from "lucide-react";
+import {Cloud, LogIn, LogOut, Plus, Users, RefreshCw, Copy, ShieldCheck, BookOpen, CalendarDays, Wallet, CarFront} from "lucide-react";
 import Home from "./App";
 import {cloudRequested,supabase,listWorkspaces,createWorkspace,joinWorkspace,inviteManager,revokeInvite,listManagers,removeManager,cloudStorage,type Workspace} from "./cloud";
 import {readRecords} from "./storage";
@@ -64,7 +64,18 @@ export default function CloudGate(){
   if(!supabase)return <div className="loading"><h1>Cloud configuration required</h1><p>Set the Supabase URL and publishable key in the hosting environment. Do not use a secret key.</p><a className="outline help-entry" href="/how-to-use"><BookOpen size={18}/> How to Use</a></div>;
   if(!ready)return <div className="loading"><Cloud/><p>Checking secure session…</p><a className="outline help-entry" href="/how-to-use"><BookOpen size={18}/> How to Use</a></div>;
   if(session&&selected&&adapter&&mode!=="recovery")return <Home key={session.user.id+":"+selected} adapter={adapter} onLeave={()=>{setSelected("");void refresh()}}/>;
-  if(!session||mode==="recovery")return <div className="cloud-landing"><div className="cloud-card auth-card"><div className="cloud-brand"><Cloud size={30}/><div><h1>Cricket Club Manager</h1><p>Private club workspaces</p></div></div>
+  if(!session||mode==="recovery")return <div className="cloud-landing auth-landing"><div className="auth-layout">
+    <aside className="auth-intro" aria-label="About Cricket Club Manager">
+      <div className="auth-intro-brand"><img src="/brand-mark.png" alt="" width="48" height="48"/></div>
+      <div className="auth-intro-copy"><h2>Make every match<br/>run smoothly.</h2><p>Plan fixtures, organise your squad and settle match-day expenses in one private club workspace.</p></div>
+      <div className="auth-features">
+        <div><CalendarDays size={22}/><span><b>Match planning</b><small>Fixtures and player availability</small></span></div>
+        <div><CarFront size={22}/><span><b>Travel coordination</b><small>Car assignments and reimbursement</small></span></div>
+        <div><Wallet size={22}/><span><b>Payment tracking</b><small>Fair contributions and pending dues</small></span></div>
+      </div>
+      <p className="auth-intro-private"><ShieldCheck size={17}/> Private workspaces for club owners and managers</p>
+    </aside>
+    <div className="cloud-card auth-card"><div className="cloud-brand"><img className="brand-mark" src="/brand-mark.png" alt="" width="45" height="45"/><div><h1>Cricket Club Manager</h1><p>Private club workspaces</p></div></div>
     <a className="outline block help-entry" href="/how-to-use"><BookOpen size={18}/> How to Use</a>
     <h2>{mode==="signup"?"Create your account":mode==="reset"?"Reset your password":mode==="recovery"?"Choose a new password":"Sign in"}</h2>
     <form onSubmit={e=>{e.preventDefault();void authenticate()}}>
@@ -74,9 +85,9 @@ export default function CloudGate(){
     </form>
     {notice&&<p role="status" className="cloud-notice">{notice}</p>}{error&&<p role="alert" className="cloud-error">{error}</p>}
     {mode!=="recovery"&&<div className="cloud-actions"><button className="text-button" onClick={()=>{setMode(mode==="signin"?"signup":"signin");setError("");setNotice("")}}>{mode==="signin"?"Create account":"Back to sign in"}</button>{mode==="signin"&&<button className="text-button" onClick={()=>{setMode("reset");setError("");setNotice("")}}>Forgot password?</button>}</div>}
-  </div></div>;
+  </div></div></div>;
   return <div className="cloud-landing"><div className="cloud-card club-card">
-    <div className="cloud-brand"><Cloud size={30}/><div><h1>Club workspaces</h1><p>{session.user.email}</p></div><button className="outline" disabled={busy} onClick={signOut}><LogOut size={16}/> Sign out</button></div>
+    <div className="cloud-brand"><img className="brand-mark" src="/brand-mark.png" alt="" width="45" height="45"/><div><h1>Club workspaces</h1><p>{session.user.email}</p></div><button className="outline" disabled={busy} onClick={signOut}><LogOut size={16}/> Sign out</button></div>
     <a className="outline block help-entry" href="/how-to-use"><BookOpen size={18}/> How to Use</a>
     {error&&<p role="alert" className="cloud-error">{error}</p>}{notice&&<p role="status" className="cloud-notice">{notice}</p>}
     <div className="cloud-section"><div className="cloud-title"><h2>Your clubs</h2><button className="outline" onClick={()=>void refresh()}><RefreshCw size={15}/> Refresh</button></div>
