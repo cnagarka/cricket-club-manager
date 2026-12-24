@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculate, createCar, defaultCarExpense, emptyMatch, paymentSummary } from "../src/model.ts";
+import { addCarToMatch, canAddCar, calculate, createCar, defaultCarExpense, emptyMatch, paymentSummary } from "../src/model.ts";
 
 function scenario() {
   const match = emptyMatch(["Driver A","Driver B","Passenger","Self traveller","Non-traveller"].map((name,i)=>({ id: String(i), name })));
@@ -91,4 +91,56 @@ test("different per-car expenses are pooled, split only among car travellers, wi
   assert.equal(result.lines[1].credit,850);
   assert.equal(result.totalDue,12500);
   assert(paymentSummary(match).includes("Travel – ₹1,500"));
+});
+
+test("stale car owner from another fixture cannot create an orphan expense",()=>{
+  const previous=emptyMatch([{id:"old-driver",name:"Previous driver"}]);
+  assert.equal(canAddCar(previous,"old-driver"),true);
+  const current=emptyMatch([{id:"rider",name:"Current rider"}]);
+  current.players[0].paid=100;
+  assert.equal(canAddCar(current,"old-driver"),false);
+  assert.equal(canAddCar(current,""),false);
+  const next=addCarToMatch(current,createCar("old-driver",500));
+  assert.strictEqual(next,current);
+  assert.deepEqual(next.cars,[]);
+  assert.equal(calculate(next).travelTotal,0);
+  assert.equal(calculate(next).collected,100);
+});
+
+test("adding a car assigns its eligible owner and preserves existing expenses and advances",()=>{
+  const match=emptyMatch([{id:"a",name:"Driver A"},{id:"b",name:"Driver B"},{id:"c",name:"Passenger C"},{id:"d",name:"Self traveller D"}]);
+  match.fee=1200;
+  match.players.forEach(p=>p.shareMatch=true);
+  match.players[0].paid=100;
+  match.players[3].travel="Self";
+  const first=addCarToMatch(match,createCar("a",450));
+  assert.equal(first.cars[0].reimbursement,450);
+  assert.equal(first.players[0].travel,first.cars[0].id);
+  assert.equal(first.players[0].paid,100);
+  assert.equal(match.cars.length,0);
+  assert.equal(match.players[0].travel,"Undecided");
+  assert.equal(canAddCar(first,"a"),false);
+  assert.strictEqual(addCarToMatch(first,createCar("a",800)),first);
+  assert.equal(canAddCar(first,"b"),true);
+  const carB=createCar("b",750);
+  assert.strictEqual(addCarToMatch(first,{...carB,id:first.cars[0].id}),first);
+  const second=addCarToMatch(first,carB);
+  assert.equal(second.cars.length,2);
+  assert.equal(second.cars[0].reimbursement,450);
+  assert.equal(second.cars[1].reimbursement,750);
+  assert.equal(second.players[1].travel,second.cars[1].id);
+  assert.equal(second.players[2].travel,"Undecided");
+  assert.equal(second.players[3].travel,"Self");
+  const result=calculate(second);
+  assert.equal(result.travelTotal,1200);
+  assert.equal(result.travellers.length,2);
+  assert.equal(result.lines[0].travelShare,600);
+  assert.equal(result.lines[1].travelShare,600);
+  assert.equal(result.lines[2].travelShare,0);
+  assert.equal(result.lines[3].travelShare,0);
+  assert.equal(result.lines[0].credit,450);
+  assert.equal(result.lines[1].credit,750);
+  assert.equal(result.lines[0].paid,100);
+  assert.equal(result.lines[0].balance,350);
+  assert.equal(result.totalDue,1200);
 });

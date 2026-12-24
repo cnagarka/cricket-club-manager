@@ -21,6 +21,15 @@ export function createCar(ownerId: string, expense: number): Car {
   if (!Number.isFinite(expense) || expense < 0) throw new Error("Car expense must be a non-negative amount.");
   return {id:uid(),ownerId,reimbursement:cents(expense)/100,method:"offset",reimbursed:false,note:""};
 }
+// An owner must belong to this fixture and can have only one newly arranged car.
+export function canAddCar(match: Match, ownerId: string): boolean {
+  return ownerId !== "" && match.players.some(p => p.id === ownerId)
+    && !match.cars.some(c => c.ownerId === ownerId);
+}
+export function addCarToMatch(match: Match, car: Car): Match {
+  if (!canAddCar(match, car.ownerId) || match.cars.some(c => c.id === car.id)) return match;
+  return {...match,cars:[...match.cars,car],players:match.players.map(p=>p.id===car.ownerId?{...p,travel:car.id}:p)};
+}
 export function emptyMatch(roster:RosterPlayer[]):Match {
   return { id: uid(), title:"", opponent:"", date:"", time:"", venue:"", meeting:"",dress:"Colour", notes:"", status:"Draft", fee:0, other:0, cars:[], players: roster.map(p=>({ ...p,availability:"Awaiting",shareMatch:false,travel:"Undecided",paid:0,payoutPaid:false,note:"" })) };
 }

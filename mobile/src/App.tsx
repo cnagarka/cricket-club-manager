@@ -5,7 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import * as Crypto from "expo-crypto";
 import * as Clipboard from "expo-clipboard";
 import {
-  calculate, createCar, defaultCarExpense, dateLabel, emptyMatch, fixtureSummary, freshState, matchLabel, paymentSummary, rupees, setIdFactory, uid,
+  calculate, createCar, addCarToMatch, canAddCar, defaultCarExpense, dateLabel, emptyMatch, fixtureSummary, freshState, matchLabel, paymentSummary, rupees, setIdFactory, uid,
   type Availability, type Car, type Match, type Player, type State
 } from "@cricket-club/core";
 import { readClubState, writeClubState } from "./storage";
@@ -58,6 +58,7 @@ function Manager(){
   useEffect(()=>{if(state)persist(state)},[state,persist]);
   const m=state?.matches.find(x=>x.id===state.selected)||state?.matches[0];
   const a=useMemo(()=>m?calculate(m):null,[m]);
+  const selectedCarOwner=m&&canAddCar(m,carOwner)?carOwner:"";
   const go=(v:Section)=>{setSection(v);scroll.current?.scrollTo({y:0,animated:false})};
   const patch=useCallback((mutate:(match:Match)=>Match)=>{
     setState(prev=>prev&&m?{...prev,matches:prev.matches.map(x=>x.id===m.id?mutate(x):x)}:prev);
@@ -70,10 +71,13 @@ function Manager(){
     setState(prev=>{if(!prev)return prev;const x=emptyMatch(prev.roster);return {...prev,selected:x.id,matches:[x,...prev.matches]}});
     setCarOwner("");setFilter("All");go("Overview");
   };
-  const deleteMatch=()=>{if(!m)return;confirm("Remove fixture?","This removes the fixture and its collections from this device.",()=>setState(prev=>{
-    if(!prev)return prev;const matches=prev.matches.filter(x=>x.id!==m.id);if(!matches.length)matches.push(emptyMatch(prev.roster));
-    return {...prev,matches,selected:matches[0].id};
-  }))};
+  const deleteMatch=()=>{if(!m)return;confirm("Remove fixture?","This removes the fixture and its collections from this device.",()=>{
+    setState(prev=>{
+      if(!prev)return prev;const matches=prev.matches.filter(x=>x.id!==m.id);if(!matches.length)matches.push(emptyMatch(prev.roster));
+      return {...prev,matches,selected:matches[0].id};
+    });
+    setCarOwner("");
+  })};
   const addPlayer=()=>{
     if(!m||!state)return;
     const trimmed=name.trim();
@@ -87,15 +91,18 @@ function Manager(){
     });
     setName("");
   };
-  const removePlayer=(p:Player)=>confirm("Remove "+p.name+"?","Car assignments and this fixture's payment record for this player will also be removed. The saved roster is not changed.",()=>patch(x=>{
-    const ids=x.cars.filter(c=>c.ownerId===p.id).map(c=>c.id);
-    return {...x,cars:x.cars.filter(c=>c.ownerId!==p.id),players:x.players.filter(y=>y.id!==p.id).map(y=>ids.includes(y.travel)?{...y,travel:"Undecided"}:y)};
-  }));
+  const removePlayer=(p:Player)=>confirm("Remove "+p.name+"?","Car assignments and this fixture's payment record for this player will also be removed. The saved roster is not changed.",()=>{
+    patch(x=>{
+      const ids=x.cars.filter(c=>c.ownerId===p.id).map(c=>c.id);
+      return {...x,cars:x.cars.filter(c=>c.ownerId!==p.id),players:x.players.filter(y=>y.id!==p.id).map(y=>ids.includes(y.travel)?{...y,travel:"Undecided"}:y)};
+    });
+    if(carOwner===p.id)setCarOwner("");
+  });
   const markAvailability=(p:Player,v:Availability)=>player(p.id,{availability:v,...(v==="Available"?{shareMatch:true}:v==="Unavailable"?{shareMatch:false,travel:"Undecided"}:{})});
   const addCar=()=>{
-    if(!m||!state||!carOwner||m.cars.some(c=>c.ownerId===carOwner))return;
-    const c=createCar(carOwner,defaultCarExpense(state));
-    patch(x=>({...x,cars:[...x.cars,c],players:x.players.map(p=>p.id===carOwner?{...p,travel:c.id}:p)}));
+    if(!m||!state||!selectedCarOwner)return;
+    const c=createCar(selectedCarOwner,defaultCarExpense(state));
+    patch(x=>addCarToMatch(x,c));
     setCarOwner("");
   };
   const removeCar=(c:Car)=>confirm("Remove car?","Its travellers will become undecided and the collection calculation will be updated.",()=>patch(x=>({...x,cars:x.cars.filter(y=>y.id!==c.id),players:x.players.map(p=>p.travel===c.id?{...p,travel:"Undecided"}:p)})));
@@ -169,8 +176,8 @@ function Manager(){
             <MoneyField label="Default expense per new car (₹)" value={defaultCarExpense(state)} onChange={defaultCarExpense=>setState(prev=>prev?{...prev,defaultCarExpense}:prev)}/>
           </Card>
           <Card title="Add a car" subtitle={"New car expense is prefilled at "+rupees(defaultCarExpense(state))+". Change each car's actual cost independently. The owner is assigned automatically."}>
-            <Picker label="Car owner" value={carOwner} options={m.players.filter(p=>!m.cars.some(c=>c.ownerId===p.id)).map(p=>({label:p.name,value:p.id}))} onSelect={setCarOwner} placeholder="Choose a player"/>
-            <Button label="+ Add car" onPress={addCar} disabled={!carOwner}/>
+            <Picker label="Car owner" value={selectedCarOwner} options={m.players.filter(p=>canAddCar(m,p.id)).map(p=>({label:p.name,value:p.id}))} onSelect={setCarOwner} placeholder="Choose a player"/>
+            <Button label="+ Add car" onPress={addCar} disabled={!selectedCarOwner}/>
           </Card>
           {m.cars.map(c=>{const owner=m.players.find(p=>p.id===c.ownerId);const riders=m.players.filter(p=>p.travel===c.id);return <Card key={c.id} title={(owner?.name||"Owner")+"'s car"} subtitle={riders.length+" actual traveller(s)"}>
             <MoneyField label="Car expense / reimbursement (₹)" value={c.reimbursement} onChange={reimbursement=>car(c.id,{reimbursement})}/>
