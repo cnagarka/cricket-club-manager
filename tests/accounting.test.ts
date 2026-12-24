@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addCarToMatch, canAddCar, calculate, createCar, defaultCarExpense, emptyMatch, paymentSummary } from "../src/model.ts";
+import { addCarToMatch, canAddCar, calculate, createCar, defaultCarExpense, duplicateMatch, emptyMatch, paymentSummary } from "../src/model.ts";
 
 function scenario() {
   const match = emptyMatch(["Driver A","Driver B","Passenger","Self traveller","Non-traveller"].map((name,i)=>({ id: String(i), name })));
@@ -143,4 +143,17 @@ test("adding a car assigns its eligible owner and preserves existing expenses an
   assert.equal(result.lines[0].paid,100);
   assert.equal(result.lines[0].balance,350);
   assert.equal(result.totalDue,1200);
+});
+
+test("duplicating a match keeps the setup and squad but not the day's records",()=>{
+  const source={...emptyMatch([{id:"a",name:"A"}]),title:"Sunday League",opponent:"Rivals",date:"2026-12-20",venue:"Ground",time:"08:00",status:"Completed" as const,fee:3000,other:200};
+  source.players=[{...source.players[0],availability:"Available",shareMatch:true,travel:"Self",paid:500,payoutPaid:true,note:"late"}];
+  const copy=duplicateMatch(source,true);
+  assert.notEqual(copy.id,source.id);
+  assert.deepEqual([copy.title,copy.venue,copy.time,copy.fee,copy.other],["Sunday League","Ground","08:00",3000,200]);
+  assert.deepEqual([copy.opponent,copy.date,copy.status,copy.cars.length],["","","Draft",0]);
+  assert.deepEqual(copy.players,emptyMatch([{id:"a",name:"A"}]).players);
+  const noFees=duplicateMatch(source,false);
+  assert.deepEqual([noFees.fee,noFees.other],[0,0]);
+  assert.equal(source.players[0].paid,500);
 });
