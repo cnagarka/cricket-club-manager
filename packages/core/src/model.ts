@@ -2,7 +2,7 @@ export type Availability = "Awaiting" | "Available" | "Unavailable" | "Maybe";
 export type Travel = "Undecided" | "Self" | string;
 export type Player = { id:string; name:string; availability:Availability; shareMatch:boolean; travel:Travel; paid:number; payoutPaid:boolean; note:string };
 export type Car = { id:string; ownerId:string; reimbursement:number; method:"offset"|"separate"; reimbursed:boolean; note:string };
-export type Match = {id:string; title:string; opponent:string; date:string; time:string; venue:string; meeting:string; dress:string; notes:string; status:"Draft"|"Confirmed"|"Completed"|"Cancelled"; fee:number; other:number; players:Player[]; cars:Car[] };
+export type Match = {id:string; title:string; opponent:string; date:string; time:string; venue:string; meeting:string; dress:string; notes:string; scorecardUrl?:string; status:"Draft"|"Confirmed"|"Completed"|"Cancelled"; fee:number; other:number; players:Player[]; cars:Car[] };
 export type RosterPlayer = {id:string; name:string};
 export type State = {clubName:string;defaultCarExpense?:number;matches:Match[]; roster:RosterPlayer[]; selected:string};
 // Native clients configure their platform RNG before creating any records.
