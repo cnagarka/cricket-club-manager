@@ -40,6 +40,16 @@ export function duplicateMatch(source:Match, copyFees:boolean):Match {
   const {title,venue,time,meeting,dress} = source;
   return {...emptyMatch(squad),title,venue,time,meeting,dress,fee:copyFees?source.fee:0,other:copyFees?source.other:0};
 }
+// Add saved roster players to a fixture, skipping anyone already on it (by id or name).
+export function addRosterPlayers(match:Match, players:RosterPlayer[]):Match {
+  const ids = new Set(match.players.map(p=>p.id)), names = new Set(match.players.map(p=>p.name.toLowerCase()));
+  const added:RosterPlayer[] = [];
+  for (const p of players) {
+    if (ids.has(p.id) || names.has(p.name.toLowerCase())) continue;
+    ids.add(p.id); names.add(p.name.toLowerCase()); added.push(p);
+  }
+  return added.length ? {...match,players:[...match.players,...emptyMatch(added).players]} : match;
+}
 export function freshState():State {
   const roster=initialNames.map((name,i)=>({id:"p"+i,name})); const match=emptyMatch(roster); return {clubName:"Cricket Club",defaultCarExpense:DEFAULT_CAR_EXPENSE,roster,matches:[match],selected:match.id};
 }
