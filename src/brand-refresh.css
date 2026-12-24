@@ -1,0 +1,214 @@
+/* Cricket Club Manager — visual identity and product design system.
+   Layout and styling only; existing application actions remain unchanged. */
+:root {
+  --ink: #182c28;
+  --muted: #64746d;
+  --green: #175343;
+  --dark: #103b32;
+  --lime: #d9edb2;
+  --bg: #f5f7f6;
+  --line: #dfe6e2;
+  --white: #ffffff;
+  --red: #a4433e;
+  --gold: #e9a84e;
+  --radius: 12px;
+  --card-shadow: 0 1px 2px #122e2010;
+}
+html { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+h1 { letter-spacing: -.042em; font-weight: 750; }
+h2 { letter-spacing: -.025em; }
+button, input, textarea, select { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 2px solid #589b7c; outline-offset: 3px;
+}
+.brand-mark {
+  display: block; width: 45px; height: 45px; flex: none; object-fit: contain;
+  background: var(--dark); border-radius: 11px; border: 1px solid #ffffff20;
+}
+.sidebar {
+  background: #113b33;
+  border-right: 1px solid #1e493f;
+  padding: 24px 16px 18px;
+}
+.brand { gap: 10px; padding: 1px 5px 27px; }
+.brand > div { min-width: 0; flex: 1; }
+.brand b { font-size: 1.12rem; letter-spacing: -.025em; overflow: hidden; text-overflow: ellipsis; }
+.brand small { font-size: .7rem; color: #b1c9ba; letter-spacing: .01em; line-height: 1.3; font-weight: 500; }
+.new-match { border-radius: 9px; background: #d7ecb6; font-weight: 720; margin-bottom: 28px; min-height: 44px; }
+.side-label { letter-spacing: .075em; font-size: .67rem; color: #aac2b6; margin: 0 10px 9px; }
+.nav-link { border-radius: 8px; font-weight: 550; font-size: .9rem; min-height: 43px; padding: 10px 12px; color: #c5d9ce; }
+.nav-link:hover, .nav-active { background: #285247; color: #fff; }
+.nav-active { box-shadow: inset 3px 0 #c6e59d; font-weight: 700; }
+.match-item { border-radius: 8px; }
+.match-active { background: #244e42; border-color: #436a5a; }
+.side-bottom { border-top: 1px solid #ffffff1c; margin-top: auto; padding-top: 17px; }
+.topbar { height: 66px; border-bottom-color: #dfe7e1; }
+.breadcrumbs b { font-weight: 700; }
+.save-status { font-size: .77rem; gap: 5px; }
+.content { padding-top: 30px; }
+.page-head { align-items: center; margin-bottom: 22px; }
+.page-head h1 { font-size: clamp(1.8rem, 2.55vw, 2.15rem); line-height: 1.18; }
+.page-head p { font-size: .91rem; margin-top: 5px; line-height: 1.55; }
+.primary, .outline { border-radius: 8px; min-height: 42px; font-weight: 650; box-shadow: none; }
+.primary { background: #175343; border-color: #175343; }
+.primary:hover { background: #0f4235; }
+.outline { border-color: #d9e2dc; }
+.outline:hover { background: #f1f6f2; }
+.icon-button { border-radius: 8px; }
+.fixture-banner {
+  background: #123e34; border: 1px solid #1c4a3c; border-radius: 13px;
+  min-height: 136px; padding: 22px 25px; margin-bottom: 18px; box-shadow: none;
+}
+.fixture-banner h2 { font-weight: 730; font-size: 1.72rem; letter-spacing: -.033em; margin: 8px 0 8px; }
+.fixture-opponent { margin: -4px 0 10px; color: #e4eee6; font-size: .85rem; font-weight: 550; }
+.fixture-tag { color: #cde1d4; font-size: .82rem; }
+.fixture-meta { color: #deebe1; gap: 15px; }
+.fixture-actions select { border-radius: 8px; background-color: #28574a; color: #fff; border-color: #5c8371; }
+.pitch-decoration { opacity: .28; }
+.stats-grid, .travel-summary { gap: 14px; margin-bottom: 20px; }
+.stat {
+  border-radius: var(--radius); border: 1px solid #dfe6e2; padding: 17px 16px;
+  gap: 11px; box-shadow: var(--card-shadow); align-content: start;
+}
+.stat-top { font-size: .79rem; font-weight: 650; color: #52645b; line-height: 1.35; }
+.stat strong { font-weight: 750; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+.stat small { font-size: .74rem; color: #65776c; line-height: 1.4; }
+.stat-icon { background: #eaf2ed; border-radius: 9px; }
+.stat-icon.green { background: #e5f1e8; color: #2f7852; }
+.stat-icon.amber { background: #f8eddf; color: #886331; }
+.stat-icon.red { background: #faede8; color: #ab593e; }
+.panel {
+  border: 1px solid #dfe6e2; border-radius: var(--radius);
+  box-shadow: var(--card-shadow); padding: 22px;
+}
+.panel-head { margin-bottom: 19px; }
+.panel-head h2 { font-weight: 710; font-size: 1.12rem; }
+.panel-head p { font-size: .84rem; line-height: 1.45; margin-top: 5px; }
+.field span { font-size: .81rem; font-weight: 650; color: #40574d; }
+.field { gap: 7px; }
+input:not([type=checkbox]), select, textarea {
+  border-color: #d5ded8; border-radius: 7px; color: #20352c;
+}
+input:not([type=checkbox]):focus, select:focus, textarea:focus {
+  border-color: #659d80;
+}
+.form-grid { gap: 15px; }
+.table-wrap { border-radius: 9px; }
+table { font-variant-numeric: tabular-nums; }
+th { background: #f3f6f4; color: #52665b; font-size: .76rem; font-weight: 700; }
+tbody tr:hover { background: #f8faf8; }
+.check-row { padding-top: 12px; padding-bottom: 12px; }
+.check-row b { font-weight: 650; }
+.check-link { color: #527362; }
+.progress-track { height: 9px; background: #e4ebe6; }
+.progress-track > div { background: #337955; }
+.progress-head strong { color: #175343; font-variant-numeric: tabular-nums; }
+.cloud-landing { background: #f5f7f6; }
+.cloud-card {
+  max-width: 470px; border: 1px solid #dfe6e2; border-radius: 17px;
+  box-shadow: 0 12px 38px #123d3210; padding: 30px;
+}
+.cloud-brand { color: var(--ink); gap: 12px; margin-bottom: 21px; }
+.cloud-brand h1 { font-size: 21px; letter-spacing: -.03em; }
+.cloud-brand p { color: #65766e; margin: 4px 0 0; font-size: 13px; }
+.cloud-card h2 { font-size: 23px; font-weight: 730; margin-bottom: 18px; }
+.cloud-card .field input { border-radius: 8px; min-height: 45px; padding: 12px; }
+.cloud-card form { gap: 15px; }
+.cloud-card .primary { min-height: 46px; }
+.cloud-actions { margin-top: 20px; gap: 10px; }
+.cloud-actions .text-button { font-size: .85rem; color: #245c48; }
+.help-entry { background: #f3f8f3; border-color: #c6dacc; color: #245c48; font-weight: 700; }
+.help-entry:hover { background: #eaf4eb; }
+.auth-layout {
+  max-width: 1050px; width: 100%; display: grid; grid-template-columns: 1.12fr 1fr;
+  align-items: stretch; border: 1px solid #dfe6e2; background: #fff;
+  border-radius: 20px; overflow: hidden; box-shadow: 0 16px 48px #163c3412;
+}
+.auth-landing { padding: clamp(22px, 4vw, 60px); }
+.auth-layout .auth-card {
+  max-width: none; padding: clamp(28px, 4vw, 52px); border: 0;
+  border-radius: 0; box-shadow: none; align-self: center;
+}
+.auth-intro {
+  padding: clamp(28px, 4.5vw, 52px); background: #103b32; color: #fff;
+  display: flex; flex-direction: column; align-items: stretch; justify-content: center;
+  min-width: 0; position: relative;
+}
+.auth-intro-brand { display: flex; gap: 11px; align-items: center; font-size: .94rem; font-weight: 650; color: #e3ede5; }
+.auth-intro-brand img { border: 1px solid #ffffff24; border-radius: 11px; }
+.auth-intro-copy { margin: 35px 0 30px; }
+.auth-intro-copy h2 { font-size: clamp(2.1rem, 3.6vw, 3.15rem); line-height: 1.09; font-weight: 735; letter-spacing: -.045em; margin-bottom: 14px; }
+.auth-intro-copy p { color: #c9dfd2; font-size: .98rem; line-height: 1.6; }
+.auth-features { display: grid; gap: 16px; }
+.auth-features > div { display: flex; gap: 12px; align-items: center; }
+.auth-features svg { color: #d9edb2; flex: none; width: 39px; height: 39px; padding: 9px; border-radius: 9px; background: #2a574c; }
+.auth-features b { display: block; font-size: .92rem; font-weight: 650; }
+.auth-features small { color: #bcd4c9; display: block; margin-top: 3px; font-size: .78rem; }
+.auth-intro-private { display: flex; align-items: center; gap: 8px; margin: 30px 0 0; padding-top: 21px; border-top: 1px solid #ffffff26; color: #c7dbd0; font-size: .76rem; line-height: 1.4; }
+.auth-intro-private svg { flex: none; color: #d9edb2; }
+.cloud-card.club-card { max-width: 920px; }
+.club-card .cloud-section { border: 1px solid #dfe6e2; border-radius: 11px; padding: 19px; }
+.club-card .cloud-section h2 { font-size: 1.06rem; margin-bottom: 13px; }
+.cloud-club-open { border-radius: 8px; padding: 10px; }
+.cloud-club-open:hover { background: #f1f6f2; }
+.cloud-club-open b { font-weight: 700; }
+.cloud-footnote { color: #496d58; }
+.guide-brand { font-weight: 735; letter-spacing: -.025em; gap: 10px; }
+.guide-hero { background: #123e34; border-radius: 14px; box-shadow: none; }
+.guide-hero-art { opacity: .28; }
+.guide-hero h1 { font-weight: 740; line-height: 1.08; }
+.guide-hero p { line-height: 1.6; }
+.guide-cta-lime { box-shadow: none; }
+.guide-section, .guide-contents { border-radius: 12px; box-shadow: var(--card-shadow); }
+.guide-section-title h2 { font-weight: 720; }
+.guide-step-icon { border-radius: 11px; }
+.guide-kicker { letter-spacing: .055em; }
+@media(max-width:1120px) {
+  .sidebar { padding: 22px 12px 16px; }
+  .brand { gap: 8px; }
+  .brand b { font-size: 1rem; }
+  .brand small { font-size: .65rem; }
+  .stats-grid, .travel-summary { gap: 10px; }
+  .stat { padding: 13px; gap: 9px; }
+}
+@media(max-width:850px) {
+  .sidebar { padding: 22px 14px; }
+  .topbar { height: 59px; }
+  .content { padding-top: 23px; }
+  .auth-layout { grid-template-columns: 1fr; max-width: 480px; overflow: visible; background: transparent; border: 0; box-shadow: none; }
+  .auth-layout .auth-card { border: 1px solid #dfe6e2; border-radius: 16px; padding: 28px; box-shadow: 0 10px 28px #163c3410; }
+  .auth-intro { display: none; }
+}
+@media(max-width:640px) {
+  .content { padding-top: 17px; }
+  .page-head { margin-bottom: 16px; }
+  .page-head h1 { font-size: 1.75rem; }
+  .fixture-banner { padding: 16px; min-height: 146px; border-radius: 11px; }
+  .fixture-banner h2 { font-size: 1.42rem; }
+  .fixture-opponent { font-size: .78rem; }
+  .fixture-meta { gap: 8px; font-size: .78rem; }
+  .stats-grid, .travel-summary { gap: 9px; margin-bottom: 16px; }
+  .stat { padding: 12px; gap: 7px; }
+  .stat-top { font-size: .77rem; }
+  .stat strong { font-size: 1.38rem; }
+  .stat small { font-size: .7rem; }
+  .panel { padding: 16px; }
+  .auth-landing, .cloud-landing { padding: 14px; }
+  .auth-layout .auth-card, .cloud-card { padding: 22px; }
+  .cloud-brand { margin-bottom: 18px; }
+  .cloud-brand h1 { font-size: 18px; }
+  .cloud-card h2 { font-size: 21px; }
+  .guide-brand .brand-mark { width: 37px; height: 37px; border-radius: 9px; }
+  .guide-brand { font-size: .88rem; }
+}
+@media(max-width:335px) {
+  .auth-layout .auth-card, .cloud-card { padding: 17px; }
+  .cloud-brand h1 { font-size: 17px; }
+  .guide-brand { font-size: .78rem; }
+}
+/* Keep the fixture list separated from primary navigation and compact icon
+   actions aligned with their section titles, including on narrow phones. */
+.side-label.match-label { margin: 25px 10px 9px; }
+.panel-head:has(> .icon-button) { flex-wrap: nowrap; }
+.panel-head:has(> .icon-button) > div { min-width: 0; flex: 1; }
+.panel-head > .icon-button { flex: none; }
