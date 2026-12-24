@@ -41,6 +41,7 @@ export const steps: GuideStep[] = [
     instructions:[
       "Open the club and select **New match** from the left navigation (on mobile, open the menu first). You can also use the initial **Untitled fixture**.",
       "In **Overview** → **Fixture details**, fill in **Fixture / tournament**, **Opponent**, **Match date**, **Start time**, **Ground / venue**, **Meeting point / time**, **Kit / dress code** and optional **Match notes**.",
+      "In **CricHeroes scorecard**, paste the WhatsApp share message or HTTPS scorecard link and choose **Attach scorecard**. Use **View full scorecard** to open it on CricHeroes. Owners and managers can replace or remove the link; treasurers can view it.",
       "Keep **Fixture status** as **Draft** until details are confirmed; then select **Confirmed**. Later you can use **Completed** or **Cancelled**.",
       "Use the **Weekly checklist** to jump to each task. Changes normally save automatically; check **Saved to cloud** (or **Saved locally**) before leaving, or select **Save** if enabled. Reopen matches under **MATCH FIXTURES**."
     ],
@@ -54,12 +55,12 @@ export const steps: GuideStep[] = [
     id:"squad",title:"Build the squad and confirm availability",shortTitle:"Squad management",icon:Users,
     intro:"Track who is playing and who actually shares the match fee.",
     instructions:[
-      "Open **Players** → **Squad & availability**. Enter a **Player name** and choose **Add player**. Repeat for your squad.",
+      "Open **Players** → **Squad & availability**. Choose **Import squad** to paste your own team’s names, one per line or separated by commas. Select **Preview squad**, review new names, existing roster matches and skipped duplicates, then choose **Import players**. Tick **Also add new names to saved club roster** only if you want those players preloaded into future fixtures. You can also use **Add player** for one name.",
       "Set each player's **Availability** to **Awaiting**, **Available**, **Maybe** or **Unavailable**. Available automatically includes the player in the fee split; Unavailable excludes them and resets travel to Undecided.",
       "Review **Share match fee** independently: tick **Included** only for actual fee participants, including agreed contributors who are not playing. Enter any **Notes** and use **Search players** or the availability filter.",
       "Select **Roster** to see the saved club roster. Removing a name there affects future matches only. The trash button beside a player removes that player from this fixture (and any car they own) after confirmation."
     ],
-    tip:"A new match starts with roster players as Awaiting; confirm availability and fee participation again for every fixture.",
+    tip:"Imported players start Awaiting, with no fee share, travel or payment. Existing payments, travel and reimbursements stay unchanged. Only owners and managers import. The scorecard link does not automatically fetch player names.",
     figures:[{image:"players",alt:"Squad and availability list showing synthetic players, status, fee participation and travel",labels:["Add player / Roster","Availability","Share match fee"]}]
   },
   {
@@ -129,6 +130,7 @@ export const faqs = [
   {q:"Why can’t a manager edit car expenses?",a:"Managers organise travel; new cars added by a manager start at ₹0. The treasurer or owner enters the actual cost and settlement. Managers cannot remove rows containing financial records; ask the owner if needed."},
   {q:"Do players need their own account?",a:"No. A manager records availability, travel and payments for the club. Other people who need to manage the same workspace can create accounts and join with an owner-issued invitation; Managers edit fixtures, roster, availability and travel; treasurers edit expense amounts, settlement and payments. Both can view club records and share summaries. Only owners manage membership and rename the club."},
   {q:"Can I manage more than one club?",a:"Yes. Use Clubs in the workspace sidebar to return to Club workspaces and open, create or join a different club. Each cloud club has its own records."},
+  {q:"Does the CricHeroes link automatically import players?",a:"No. Attach the share link to the fixture, open the scorecard yourself, copy your own team’s names, and paste them under Players → Import squad. Automatic retrieval requires an authorized CricHeroes integration."},
   {q:"Do I need to enter the squad for every match?",a:"No. Add player also saves the name to the club roster. New match preloads the saved roster with Awaiting availability and resets match-specific travel and payment data."},
   {q:"Why is a self-travelling player paying less?",a:"Car expenses are pooled only among players actually assigned to a car. Self-travelling and undecided players pay no car share, but still pay their match share if included."},
   {q:"How can I change the default ₹500 car expense?",a:"Open Travel → Default car expense → Default expense per new car (₹). Existing cars keep their own amount; edit Car expense / reimbursement (₹) on each car if necessary. Zero is allowed."},
