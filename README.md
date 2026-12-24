@@ -1,6 +1,6 @@
 # Cricket Club Manager
 
-An open-source match-day management tool for grassroots and recreational cricket clubs in India.
+A proprietary match-day management tool for grassroots and recreational cricket clubs in India.
 
 ## What it does
 
@@ -62,8 +62,8 @@ The mobile app is a source-code MVP, not a signed APK, TestFlight build or relea
 5. Accessibility, regional-language summaries and additional automated tests.
 6. Store release readiness: privacy policy, consent, data deletion, secure payments design (if requested), testing and review.
 
-Contributions and issue reports are welcome. Please use synthetic match records when reporting bugs; do not post real player or payment information.
+Feedback and issue reports are welcome from authorized users. Source-code contribution is by invitation and subject to the project owner's approval. Please use synthetic match records when reporting bugs; do not post real player or payment information.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+The project-owned code is now maintained as proprietary software — see [LICENSE](LICENSE). Rights already granted for earlier MIT-licensed versions remain unaffected. Third-party dependencies retain their respective licenses.

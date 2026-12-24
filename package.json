@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "description": "Match management and contributions for community cricket clubs.",
   "engines": {
     "node": ">=22.13.0"
