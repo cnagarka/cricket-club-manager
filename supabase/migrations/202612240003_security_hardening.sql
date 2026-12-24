@@ -28,7 +28,10 @@ begin
     if not public.ccm_shape(p,'{"id":"string","name":"string"}') then return false; end if;
   end loop;
   for m in select value from jsonb_array_elements(s->'matches') loop
-    if not public.ccm_shape(m,'{"id":"string","title":"string","opponent":"string","date":"string","time":"string","venue":"string","meeting":"string","dress":"string","notes":"string","status":"string","fee":"number","other":"number","players":"array","cars":"array"}') then return false; end if;
+    if not public.ccm_shape(m - 'scorecardUrl','{"id":"string","title":"string","opponent":"string","date":"string","time":"string","venue":"string","meeting":"string","dress":"string","notes":"string","status":"string","fee":"number","other":"number","players":"array","cars":"array"}') then return false; end if;
+    -- Optional; only CricHeroes scorecard links, since the app renders it as a link.
+    if m ? 'scorecardUrl' and (jsonb_typeof(m->'scorecardUrl') is distinct from 'string' or length(m->>'scorecardUrl')>5000
+       or m->>'scorecardUrl' !~ '^https://(chshare\.link|(www\.)?cricheroes\.com)/scorecard/[A-Za-z0-9_%./-]+$') then return false; end if;
     if m->>'status' not in ('Draft','Confirmed','Completed','Cancelled') or (m->>'fee')::numeric<0 or (m->>'other')::numeric<0 then return false; end if;
     for p in select value from jsonb_array_elements(m->'players') loop
       if not public.ccm_shape(p,'{"id":"string","name":"string","availability":"string","shareMatch":"boolean","travel":"string","paid":"number","payoutPaid":"boolean","note":"string"}') then return false; end if;
