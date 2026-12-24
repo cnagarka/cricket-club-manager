@@ -212,3 +212,42 @@ tbody tr:hover { background: #f8faf8; }
 .panel-head:has(> .icon-button) { flex-wrap: nowrap; }
 .panel-head:has(> .icon-button) > div { min-width: 0; flex: 1; }
 .panel-head > .icon-button { flex: none; }
+
+
+/* Public documentation: match the product shell, cards and navigation. */
+.guide-page { background: var(--bg); color: var(--ink); min-height: 100vh; }
+.guide-page .guide-top { background: var(--dark); color: #fff; border-bottom: 1px solid #285247; }
+.guide-page .guide-current { color: #d9edb2 !important; }
+.guide-page .guide-top .guide-cta { background: var(--lime); color: var(--dark); border-color: var(--lime); }
+.guide-page .guide-top .guide-cta:hover { background: #e7f4cb; }
+.guide-page .guide-hero { background: var(--dark); border: 1px solid #285247; }
+.guide-page .guide-contents { background: #113b33; color: #fff; border-color: #285247; padding: 20px 12px; }
+.guide-page .guide-contents h2 { color: #e3ede5; }
+.guide-page .guide-contents a { color: #d0e1d7; font-weight: 550; }
+.guide-page .guide-contents a svg, .guide-page .guide-index { color: #b6d3bf; }
+.guide-page .guide-contents a:hover, .guide-page .guide-contents a:focus-visible { background: #285247; color: #fff; }
+.guide-page .guide-contents nav > a:first-of-type { margin-top: 12px; border-top: 1px solid #ffffff26; }
+.guide-page .guide-section { border-color: var(--line); box-shadow: var(--card-shadow); }
+.guide-page .guide-step-icon { background: #eaf2ed; color: var(--green); }
+.guide-page .guide-kicker { color: var(--green); }
+.guide-page .guide-tip { background: #f1f6f2; border-color: #d9e2dc; }
+.guide-page .guide-figure { background: #fff; border-color: var(--line); }
+.guide-page .guide-shot { background: #eef2ef; padding: 12px; }
+.guide-page .guide-shot img { border: 1px solid #dfe6e2; }
+.guide-page .guide-shot-link:hover img { border-color: #659d80; }
+.guide-page .guide-pin, .guide-page .guide-key { background: var(--green); }
+.guide-page .guide-figure figcaption { padding: 16px; }
+.guide-page .guide-image-link { min-height: 32px; }
+.guide-page .guide-example-stats > div, .guide-page .guide-settlement > div { background: #fff; border-color: var(--line); box-shadow: var(--card-shadow); }
+.guide-page .guide-example-stats strong, .guide-page .guide-settlement strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.guide-page .guide-faq summary:hover { color: var(--green); }
+.guide-page .guide-bottom-cta { background: var(--dark); border-radius: var(--radius); }
+@media (max-width: 850px) {
+  .guide-page .guide-contents { padding: 16px 12px; }
+}
+@media (max-width: 540px) {
+  .guide-page .guide-shot { padding: 6px; }
+  .guide-page .guide-figure figcaption { padding: 12px; }
+  .guide-page .guide-contents a { min-height: 44px; }
+  .guide-page .guide-top .guide-cta { min-height: 44px; }
+}
