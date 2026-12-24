@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addCarToMatch, canAddCar, calculate, createCar, defaultCarExpense, duplicateMatch, emptyMatch, paymentSummary } from "../src/model.ts";
+import { addRosterPlayers, addCarToMatch, canAddCar, calculate, createCar, defaultCarExpense, duplicateMatch, emptyMatch, paymentSummary } from "../src/model.ts";
 
 function scenario() {
   const match = emptyMatch(["Driver A","Driver B","Passenger","Self traveller","Non-traveller"].map((name,i)=>({ id: String(i), name })));
@@ -156,4 +156,14 @@ test("duplicating a match keeps the setup and squad but not the day's records",(
   const noFees=duplicateMatch(source,false);
   assert.deepEqual([noFees.fee,noFees.other],[0,0]);
   assert.equal(source.players[0].paid,500);
+});
+
+test("adding roster players skips those already on the match and keeps their records",()=>{
+  const match=emptyMatch([{id:"a",name:"A"}]);
+  match.players[0]={...match.players[0],paid:200,availability:"Available"};
+  const next=addRosterPlayers(match,[{id:"a",name:"A"},{id:"x",name:"a"},{id:"b",name:"B"}]);
+  assert.deepEqual(next.players.map(p=>p.id),["a","b"]);
+  assert.equal(next.players[0].paid,200);
+  assert.deepEqual(next.players[1],emptyMatch([{id:"b",name:"B"}]).players[0]);
+  assert.equal(addRosterPlayers(next,[{id:"b",name:"B"}]),next);
 });

@@ -221,3 +221,8 @@ tbody tr:hover { background: #f8faf8; }
 .cloud-section .cloud-actions a { text-decoration:none; }
 input:disabled,select:disabled,textarea:disabled { background-color:#f2f5f2; color:#52665b; cursor:not-allowed; }
 .content > .tip { margin-bottom:16px; }
+
+.roster-add-all { margin-bottom: 10px; }
+.roster-chip { display: inline-flex; }
+.roster-chip button:first-child { border-radius: 8px 0 0 8px; }
+.roster-chip button:last-child { border-radius: 0 8px 8px 0; border-left: 0; }
