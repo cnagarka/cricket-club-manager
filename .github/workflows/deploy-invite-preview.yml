@@ -29,7 +29,7 @@ jobs:
       PAGES_PROJECT: crickettclubmanager
       PAGES_HOST: crickettclubmanager.pages.dev
       PREVIEW_BRANCH: feature/whatsapp-club-invites
-      PREVIEW_HOST: feature-whatsapp-club-invites.crickettclubmanager.pages.dev
+      PREVIEW_HOST: feature-whatsapp-club-invite.crickettclubmanager.pages.dev
     steps:
       - name: Verify access to the existing Pages project
         id: project
@@ -61,8 +61,8 @@ jobs:
             echo "::error::Could not determine a safe production branch."
             exit 1
           fi
-          production_alias="$(printf '%s' "$branch" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]/-/g')"
-          if [[ "$branch" == "$PREVIEW_BRANCH" || "$production_alias" == "feature-whatsapp-club-invites" ]]; then
+          production_alias="$(printf '%s' "$branch" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]/-/g' | cut -c1-28)"
+          if [[ "$branch" == "$PREVIEW_BRANCH" || "$production_alias" == "feature-whatsapp-club-invite" ]]; then
             echo "::error::Preview branch collides with production. Refusing to deploy."
             exit 1
           fi
