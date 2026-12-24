@@ -1,7 +1,9 @@
 import {useEffect,useMemo,useRef,useState} from "react";
-import {CalendarDays, Users, CarFront, Wallet, LayoutDashboard, Plus, Check, Copy, MessageCircle, MapPin, Clock3, ChevronDown, Trash2, CircleCheck, AlertTriangle, Menu, X, Search, Save, ArrowUpRight, History, CheckCircle2, RefreshCw, Settings2, Shirt, Coins, UserRoundPlus} from "lucide-react";
+import {CalendarDays, Users, CarFront, Wallet, LayoutDashboard, Plus, Check, Copy, MessageCircle, MapPin, Clock3, ChevronDown, Trash2, CircleCheck, AlertTriangle, Menu, X, Search, Save, ArrowUpRight, History, CheckCircle2, RefreshCw, Settings2, Shirt, Coins, UserRoundPlus, BookOpen} from "lucide-react";
 import {type Availability, type Car, type Match, type Player, type State, emptyMatch, freshState, uid, createCar, addCarToMatch, canAddCar, defaultCarExpense, calculate, rupees, dateLabel, matchLabel, paymentSummary, fixtureSummary} from "./model";
 import {readRecords, writeRecords} from "./storage";
+import type {StorageAdapter} from "./cloud";
+const localStorageAdapter:StorageAdapter={read:readRecords,write:writeRecords};
 
 const tabs = [
   {name:"Overview",icon:LayoutDashboard},{name:"Players",icon:Users},{name:"Travel",icon:CarFront},{name:"Collections",icon:Wallet},{name:"WhatsApp",icon:MessageCircle}
@@ -15,7 +17,7 @@ function Avatar({name}:{name:string}) {return <span className={"avatar avatar-"+
 function Pill({value}:{value:string}) {return <span className={"pill pill-"+value.toLowerCase()}>{value}</span>}
 function Section({title,description,action,children}:{title:string;description?:string;action?:React.ReactNode;children:React.ReactNode}){return <section className="panel"><div className="panel-head"><div><h2>{title}</h2>{description&&<p>{description}</p>}</div>{action}</div>{children}</section>}
 
-export default function Home(){
+export default function Home({adapter=localStorageAdapter,onLeave}:{adapter?:StorageAdapter;onLeave?:()=>void}={}){
   const [state,setState]=useState<State|null>(null);
   const [tab,setTab]=useState<Tab>("Overview");
   const [revision,setRevision]=useState(0);
@@ -36,21 +38,37 @@ export default function Home(){
   const load=async()=>{
     setLoadError("");
     try{
-      const data=readRecords();
+      const data=await adapter.read();
       const current:State=data.state||freshState();
       setState(current);setRevision(data.revision);setSaved(data.state?JSON.stringify(current):"");
-    }catch(e){setLoadError((e as Error).message)}
+    }catch(e){const message=(e as Error).message;setLoadError(message);if(state)setError(message)}
   };
   useEffect(()=>{void load()},[]);
   const json=state?JSON.stringify(state):"";
   const dirty=!!state&&json!==saved;
+  const currentRef=useRef({dirty,saving,revision});
+  currentRef.current={dirty,saving,revision};
+  useEffect(()=>{
+    if(!adapter.cloud||!state||dirty||saving||error)return;
+    let active=true;
+    const sync=async()=>{
+      try{
+        const remote=await adapter.read();
+        if(active&&remote.state&&remote.revision>currentRef.current.revision&&!currentRef.current.dirty&&!currentRef.current.saving){
+          setState(remote.state);setRevision(remote.revision);setSaved(JSON.stringify(remote.state));
+        }
+      }catch(e){if(active)setError("Cloud sync: "+(e as Error).message)}
+    };
+    const timer=setInterval(()=>void sync(),15000);
+    return()=>{active=false;clearInterval(timer)}
+  },[adapter,!!state,dirty,saving,error]);
   const save=async()=>{
     if(!dirty||savingRef.current)return;
     savingRef.current=true;setSaving(true);setError("");
     const data=state;
     try{
       if (!data) return;
-      const result=writeRecords(data, revision);
+      const result=await adapter.write(data, revision);
       setRevision(result.revision);setSaved(JSON.stringify(data));
     }catch(e){setError((e as Error).message)}
     finally{savingRef.current=false;setSaving(false)}
@@ -86,7 +104,7 @@ export default function Home(){
   const removeCar=(c:Car)=>{if(!m||!window.confirm("Remove this car? Its travellers will become undecided."))return;patch({cars:m.cars.filter(x=>x.id!==c.id),players:m.players.map(p=>p.travel===c.id?{...p,travel:"Undecided"}:p)})};
   const markAvailable=(p:Player,v:Availability)=>patchPlayer(p.id,{availability:v,...(v==="Available"?{shareMatch:true}:v==="Unavailable"?{shareMatch:false,travel:"Undecided"}:{})});
   const copy=async(text:string)=>{try{await navigator.clipboard.writeText(text);setCopied(true);setTimeout(()=>setCopied(false),2000)}catch{setNotice("Select the summary text and copy it manually.")}};
-  if(!state||!m||!a)return <div className="loading"><div className="brand-mark">CC</div><h1>Cricket Club Manager</h1><p>{loadError||"Loading your club workspace…"}</p>{loadError&&<button className="primary" onClick={load}><RefreshCw size={16}/> Retry</button>}</div>;
+  if(!state||!m||!a)return <div className="loading"><div className="brand-mark">CC</div><h1>Cricket Club Manager</h1><p>{loadError||"Loading your club workspace…"}</p>{loadError&&<button className="primary" onClick={load}><RefreshCw size={16}/> Retry</button>}{onLeave&&<button className="outline" onClick={onLeave}>Return to clubs</button>}</div>;
   const available=m.players.filter(p=>p.availability==="Available");
   const awaiting=m.players.filter(p=>p.availability==="Awaiting"||p.availability==="Maybe");
   const unavailable=m.players.filter(p=>p.availability==="Unavailable");
@@ -100,15 +118,15 @@ export default function Home(){
       <div className="brand"><div className="brand-mark"><span className="bat"/> <span className="ball"/></div><div><b>{state.clubName||"Cricket Club"}</b><small>MATCH MANAGER</small></div><button className="mobile-close icon-button" onClick={()=>setMenu(false)} aria-label="Close navigation"><X size={20}/></button></div>
       <button className="new-match" onClick={addMatch}><Plus size={19}/> New match</button>
       <div className="side-label">WORKSPACE</div>
-      <nav>{tabs.map(t=><button key={t.name} className={"nav-link "+(tab===t.name?"nav-active":"")} onClick={()=>{setTab(t.name);setMenu(false)}}><t.icon size={19}/>{t.name}</button>)}</nav>
+      <nav>{tabs.map(t=><button key={t.name} className={"nav-link "+(tab===t.name?"nav-active":"")} onClick={()=>{setTab(t.name);setMenu(false)}}><t.icon size={19}/>{t.name}</button>)}<a className="nav-link guide-nav-link" href="/how-to-use" target="_blank" rel="noopener"><BookOpen size={19}/>How to Use<span className="visually-hidden"> (opens in a new tab)</span></a></nav>
       <div className="side-label match-label"><History size={15}/> MATCH FIXTURES</div>
       <div className="match-list">{state.matches.map(x=><button key={x.id} className={"match-item "+(x.id===m.id?"match-active":"")} onClick={()=>select(x.id)}><span className="match-icon"><CalendarDays size={17}/></span><span><b>{matchLabel(x)}</b><small>{dateLabel(x.date)} · {x.status}</small></span></button>)}</div>
-      <div className="side-bottom"><div className="team-avatar">CC</div><div><b>Club manager</b><small>Local workspace</small></div></div>
+      <div className="side-bottom"><div className="team-avatar">CC</div><div><b>Club manager</b><small>{adapter.cloud?"Cloud workspace":"Local workspace"}</small></div>{onLeave&&<button className="outline" disabled={saving} onClick={()=>{if(!dirty||window.confirm("Leave with unsaved changes? Export a backup first if needed."))onLeave()}}>Clubs</button>}</div>
     </aside>
     <main className="main">
-      <header className="topbar"><div className="breadcrumbs"><button className="mobile-toggle icon-button" onClick={()=>setMenu(true)} aria-label="Open navigation"><Menu size={22}/></button><span>Matches</span><span className="slash">/</span><b>{matchLabel(m)}</b></div><div className="save-area"><span className={"save-status "+(error?"danger":"")}>{saving?"Saving…":error?"Not saved":dirty?"Unsaved changes":<><CheckCircle2 size={14}/> Saved locally</>}</span><button className="outline save-button" disabled={!dirty||saving} onClick={save}><Save size={16}/> {error?"Retry save":"Save"}</button></div></header>
+      <header className="topbar"><div className="breadcrumbs"><button className="mobile-toggle icon-button" onClick={()=>setMenu(true)} aria-label="Open navigation"><Menu size={22}/></button><span>Matches</span><span className="slash">/</span><b>{matchLabel(m)}</b></div><div className="save-area"><span className={"save-status "+(error?"danger":"")}>{saving?"Saving…":error?"Not saved":dirty?"Unsaved changes":<><CheckCircle2 size={14}/> {adapter.cloud?"Saved to cloud":"Saved locally"}</>}</span><button className="outline save-button" disabled={!dirty||saving} onClick={save}><Save size={16}/> {error?"Retry save":"Save"}</button></div></header>
       <div className="content">
-      {error&&<div className="warning"><AlertTriangle size={18}/><span>{error}</span><button className="text-button" onClick={save}>Retry</button></div>}
+      {error&&<div className="warning"><AlertTriangle size={18}/><span>{error}</span><button className="text-button" onClick={save}>Retry</button>{adapter.cloud&&<><button className="text-button" onClick={()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="crickettclubmanager-unsaved.json";a.click();URL.revokeObjectURL(url)}}>Export backup</button><button className="text-button" onClick={()=>{if(!dirty||window.confirm("Discard unsaved edits and reload the latest cloud version?")){setError("");void load()}}}>Reload cloud records</button></>}</div>}
       <div className="page-head"><div><div className="eyebrow"><span className="green-dot"/> MATCH MANAGEMENT</div><h1>{tab==="Overview"?"Match dashboard":tab==="Players"?"Player availability":tab==="Travel"?"Travel planner":tab==="Collections"?"Match collections":"WhatsApp summaries"}</h1><p>{tab==="Overview"?"Manage the fixture, team and match-day expenses in one place.":tab==="Players"?"Confirm availability and select who shares the match fee.":tab==="Travel"?"Assign actual travellers to cars and manage reimbursements.":tab==="Collections"?"Calculate contributions and record real payments.":"Copy the match plan or contribution tracker straight into your group."}</p></div><button className="primary" onClick={()=>{setTab("WhatsApp");setSummaryType(tab==="Overview"?"fixture":"payment")}}><MessageCircle size={17}/> Share summary</button></div>
       <div className="fixture-banner"><div className="fixture-info"><div className="fixture-tag"><CalendarDays size={16}/> {dateLabel(m.date)}<Pill value={m.status}/></div><h2>{matchLabel(m)}</h2><div className="fixture-meta"><span><MapPin size={17}/>{m.venue||"Venue not set"}</span><span><Clock3 size={17}/>{m.time||"Time not set"}</span><span><Shirt size={17}/>{m.dress||"Kit not set"}</span></div></div><div className="pitch-decoration"><span className="circle-field"/><span className="pitch-strip"/><span className="crease crease-one"/><span className="crease crease-two"/><span className="wicket wicket-one"/><span className="wicket wicket-two"/></div><div className="fixture-actions"><select aria-label="Fixture status" value={m.status} onChange={e=>patch({status:e.target.value as Match["status"]})}>{["Draft","Confirmed","Completed","Cancelled"].map(v=><option key={v}>{v}</option>)}</select></div></div>
       <div className="stats-grid"><Stat label="Available players" value={String(available.length)} icon={Users} detail={awaiting.length+" awaiting / maybe"} tone="green"/><Stat label="Total expenses" value={rupees(a.total)} icon={Wallet} detail={"Match "+rupees(a.feeTotal)+" · Travel "+rupees(a.travelTotal)} tone="amber"/><Stat label="Collected" value={rupees(a.collected)} icon={Coins} detail={a.lines.filter(l=>l.due>0&&l.balance===0).length+" players fully paid"} tone="green"/><Stat label="Pending collections" value={rupees(a.outstanding)} icon={Clock3} detail={a.lines.filter(l=>l.balance>0).length+" payments remaining"} tone="red"/></div>

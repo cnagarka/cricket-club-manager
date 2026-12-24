@@ -14,104 +14,110 @@ concurrency:
 
 jobs:
   deploy:
-    name: Build and deploy web app
+    name: Test, build and deploy the existing production site
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       CI: 'true'
-      PAGES_PROJECT: cricketclubmanager
+      PAGES_PROJECT: crickettclubmanager
+      PAGES_HOST: crickettclubmanager.pages.dev
     steps:
-      - name: Check deployment configuration
-        id: config
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
-              echo "::error::Configure CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in repository Actions secrets."
-              exit 1
-            fi
-            echo "::notice::Cloudflare deployment skipped until repository Actions secrets are configured."
-          else
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Check out source
-        if: steps.config.outputs.configured == 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Node.js
-        if: steps.config.outputs.configured == 'true'
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24.x'
-          package-manager-cache: false
-
-      - name: Install locked dependencies
-        if: steps.config.outputs.configured == 'true'
-        run: npm ci
-
-      - name: Accounting regression tests
-        if: steps.config.outputs.configured == 'true'
-        run: npm test
-
-      - name: Web type check and production build
-        if: steps.config.outputs.configured == 'true'
-        run: npm run build
-
-      - name: Ensure Cloudflare Pages project exists
-        if: steps.config.outputs.configured == 'true'
+      - name: Verify access to the existing Pages project
+        id: project
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         shell: bash
         run: |
           set -euo pipefail
-          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in repository Actions secrets."
+            exit 1
+          fi
           response="$(mktemp)"
           trap 'rm -f "$response"' EXIT
-
-          status="$(curl --silent --show-error --max-time 30 --retry 2 \
-            --output "$response" --write-out '%{http_code}' \
+          status="$(curl --silent --show-error --max-time 30 --retry 2 --output "$response" --write-out '%{http_code}' \
             --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            "$api/$PAGES_PROJECT")"
-
-          if [[ "$status" == "404" ]]; then
-            status="$(curl --silent --show-error --max-time 30 \
-              --output "$response" --write-out '%{http_code}' \
-              --request POST \
-              --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-              --header 'Content-Type: application/json' \
-              --data "$(jq -nc --arg name "$PAGES_PROJECT" '{name: $name, production_branch: "main"}')" \
-              "$api")"
-          fi
-
-          if [[ "$status" != "200" && "$status" != "201" ]]; then
-            echo "::error::Cloudflare Pages API returned HTTP $status. Check the account ID, project name and scoped Pages Edit token."
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PAGES_PROJECT")"
+          if [[ "$status" != "200" ]]; then
+            echo "::error::Pages project lookup returned HTTP $status. Check the Pages Edit token and account ID. No project will be created."
             exit 1
           fi
-
-          if ! jq -e --arg name "$PAGES_PROJECT" '.success == true and .result.name == $name and .result.production_branch == "main"' "$response" >/dev/null; then
-            echo "::error::Cloudflare project does not match the expected name and production branch. Refusing to deploy."
+          if ! jq -e --arg name "$PAGES_PROJECT" --arg host "$PAGES_HOST" '.success == true and .result.name == $name and .result.subdomain == $host and (.result.source.type? // "") == ""' "$response" >/dev/null; then
+            echo "::error::The existing project or hosting configuration did not match. Refusing to create or overwrite another project."
             exit 1
           fi
-
-          if jq -e '(.result.source.type? // "") != ""' "$response" >/dev/null; then
-            echo "::error::The Pages project already has a Git source. Use native Pages Git deployments instead of enabling this Direct Upload workflow."
+          branch="$(jq -r '.result.production_branch // ""' "$response")"
+          if [[ ! "$branch" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ ]]; then
+            echo "::error::Could not determine a safe production branch."
             exit 1
           fi
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.x'
+          package-manager-cache: false
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Accounting regression tests
+        run: npm test
+
+      - name: Build and validate the authenticated production web app
+        env:
+          # These are intentionally public browser-side values from the existing deployed app.
+          # Never use a service role key, private API key or database password here.
+          VITE_SUPABASE_URL: 'https://ayatovvcmnagzjqoaxxm.supabase.co'
+          VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_wX0KAPzBqeVqmF9tgyzZfg_UyeaDsDo'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          assert.match(process.env.VITE_SUPABASE_URL, /^https:\/\/[a-z0-9-]+\.supabase\.co$/);
+          assert.match(process.env.VITE_SUPABASE_PUBLISHABLE_KEY, /^sb_publishable_/);
+          const html = fs.readFileSync('dist/how-to-use.html', 'utf8');
+          assert.match(html, /How to Use \| Cricket Club Manager/);
+          assert.ok(fs.existsSync('dist/index.html'));
+          assert.ok(fs.existsSync('dist/_headers'));
+          const scripts = fs.readdirSync('dist/assets').filter(x => x.endsWith('.js')).map(x => fs.readFileSync('dist/assets/' + x, 'utf8')).join('\n');
+          assert.ok(scripts.includes(process.env.VITE_SUPABASE_URL), 'Missing Supabase project URL');
+          assert.ok(scripts.includes(process.env.VITE_SUPABASE_PUBLISHABLE_KEY), 'Missing publishable key');
+          assert.ok(fs.readdirSync('dist/guide-images').filter(x => x.endsWith('.png')).length >= 11, 'Missing guide screenshots');
+          NODE
 
       - name: Deploy production site to Cloudflare Pages
         id: deploy
-        if: steps.config.outputs.configured == 'true'
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: '4.136.3'
-          command: pages deploy dist --project-name=cricketclubmanager --branch=main
+          command: pages deploy dist --project-name=crickettclubmanager --branch=${{ steps.project.outputs.branch }}
+
+      - name: Smoke-test the public production URL
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..12}; do
+            if curl -fsSL --max-time 20 "https://$PAGES_HOST/how-to-use" -o /tmp/cricket-guide.html &&
+               grep -Fq "How to Use | Cricket Club Manager" /tmp/cricket-guide.html &&
+               curl -fsSL --max-time 20 "https://$PAGES_HOST/guide-images/overview.png" -o /tmp/cricket-guide.png; then
+              echo "Verified the new public guide and screenshot at the production hostname."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Production guide could not be verified."
+          exit 1

@@ -47,23 +47,49 @@ npm run export:ios --workspace @cricket-club/mobile
 
 See [mobile setup and test guide](mobile/README.md).
 
+## Cloud deployment (Cloudflare Pages + Supabase)
+
+1. Apply `supabase/migrations/202612240001_club_workspaces.sql` once to the intended Supabase project. Do not rerun an already-applied migration.
+2. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the build environment (copy from Supabase Connect → React → Vite). Never use a database password, service-role key, or secret key in a frontend build.
+3. Cloudflare Pages: project name `crickettclubmanager`, build command `npm run build`, output directory `dist`, Node 22.13+.
+4. Set Supabase Authentication URL Configuration's Site URL to the actual deployed HTTPS origin and add only that origin as an allowed redirect. Enable email/password authentication with email confirmation retained. Set up SMTP for production signup/recovery delivery before inviting external users.
+5. Sign up, confirm email, create a club, verify persistence on a second browser, test manager invitation and revocation using a second account. Use test records until complete.
+
+The owner issues single-use 24-hour manager invitation codes. Members can see and update only their own club's full fixture and payment snapshot. Direct writes and anonymous reads are denied by the database; stale writes are rejected with a revision check. Pending changes can be exported to JSON on a save failure before reloading. This MVP does not yet offer an audit trail, automated restore, offline queue, member-specific payment visibility, or native-mobile cloud sync.
+
 ## Project status
 
-Both the web and mobile MVP start with a blank squad and a configurable club name. Web data is stored in the browser; mobile data is stored on the current device via native AsyncStorage. These are separate local stores, not synchronised. Clearing app/browser data can remove records. No club data is sent to a server and the app does not execute payments or authenticate users. Sharing is initiated by the user.
+The web app supports a local-only mode (without Supabase configuration) and a cloud mode with secure email authentication, private club workspaces, owner/manager access and revision-checked saves. In cloud mode, clean workspaces poll for remote updates every 15 seconds. Local records can be explicitly imported into a newly created cloud club. The native mobile MVP continues to use on-device AsyncStorage and is not yet connected to cloud accounts. No payment processing is performed. Sharing is initiated by the user.
 
 The mobile app is a source-code MVP, not a signed APK, TestFlight build or released store application. It still needs device testing, cloud sync, account security and store readiness.
 
 ## Roadmap
 
 1. Android/iOS MVP using a shared TypeScript domain model — implemented; device testing pending.
-2. Club accounts, invitation and role-based access.
-3. Server-side persistence and cross-device sync, including conflict handling and export/backup.
+2. Club accounts, invitation and role-based access — web MVP implemented.
+3. Server-side persistence, web cross-device sync and conflict detection — implemented; native mobile integration and full backup/restore remain pending.
 4. Multi-club support, reusable squad lists and recurring fixtures.
 5. Accessibility, regional-language summaries and additional automated tests.
 6. Store release readiness: privacy policy, consent, data deletion, secure payments design (if requested), testing and review.
 
-Feedback and issue reports are welcome from authorized users. Source-code contribution is by invitation and subject to the project owner's approval. Please use synthetic match records when reporting bugs; do not post real player or payment information.
+Feedback and issue reports are welcome from authorized users. Source-code contribution is by invitation and subject to the project owner’s approval. Please use synthetic match records when reporting bugs; do not post real player or payment information.
 
 ## License
 
-The project-owned code is now maintained as proprietary software — see [LICENSE](LICENSE). Rights already granted for earlier MIT-licensed versions remain unaffected. Third-party dependencies retain their respective licenses.
+The project-owned code is maintained as proprietary software — see [LICENSE](LICENSE). Rights already granted for earlier MIT-licensed versions remain unaffected. Third-party dependencies retain their respective licenses.
+
+## Public How to Use guide
+
+The public `/how-to-use` page is a separate Vite HTML entry point, so viewing it never mounts the authentication gate or loads club records. The sign-in, club workspace selector and match sidebar link to it. Cloudflare Pages serves `how-to-use.html` at the clean URL `/how-to-use`; include both HTML entry points and `guide-images/` when uploading the built `dist` directory.
+
+- Update steps and FAQ in `src/guide/content.ts`; the worked example and reusable components are in `src/guide/main.tsx`.
+- Theme and responsive rules are in `src/guide/guide.css`, using the existing shared app palette.
+- Screenshots in `public/guide-images/` are genuine app captures with invented records. Numbered marker coordinates are maintained in `src/guide/annotations.json` and captions in `content.ts`. Never use real account or match data.
+- For repeatable browser validation and screenshot refresh, install Python Playwright and its Chromium browser (or set `CHROMIUM_PATH` to an installed compatible Chromium executable) and run:
+  ```sh
+  python tests/guide_browser.py --capture
+  python tests/guide_browser.py --production
+  npm test
+  npm run build
+  ```
+  The browser test uses an isolated mock Supabase endpoint and synthetic records, not production credentials or data. The production test builds into a temporary directory with fake credentials; use the real publishable hosting configuration for the final build.
