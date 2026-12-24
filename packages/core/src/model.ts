@@ -33,6 +33,13 @@ export function addCarToMatch(match: Match, car: Car): Match {
 export function emptyMatch(roster:RosterPlayer[]):Match {
   return { id: uid(), title:"", opponent:"", date:"", time:"", venue:"", meeting:"",dress:"Colour", notes:"", status:"Draft", fee:0, other:0, cars:[], players: roster.map(p=>({ ...p,availability:"Awaiting",shareMatch:false,travel:"Undecided",paid:0,payoutPaid:false,note:"" })) };
 }
+// Start next week's fixture from an earlier one: same setup and squad, nothing that happened on the day.
+// copyFees must be false for roles that cannot edit money, or the server rejects the save.
+export function duplicateMatch(source:Match, copyFees:boolean):Match {
+  const squad = source.players.map(p=>({id:p.id,name:p.name}));
+  const {title,venue,time,meeting,dress} = source;
+  return {...emptyMatch(squad),title,venue,time,meeting,dress,fee:copyFees?source.fee:0,other:copyFees?source.other:0};
+}
 export function freshState():State {
   const roster=initialNames.map((name,i)=>({id:"p"+i,name})); const match=emptyMatch(roster); return {clubName:"Cricket Club",defaultCarExpense:DEFAULT_CAR_EXPENSE,roster,matches:[match],selected:match.id};
 }
