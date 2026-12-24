@@ -52,6 +52,7 @@ try:
         expect(page.get_by_label("Another Player travel")).to_have_value("Undecided")
         expect(page.get_by_text("Saved to cloud",exact=True)).to_be_visible(timeout=10000)
         page.reload()
+        page.get_by_role("button",name="Demo Cricket Club Manager").click()
         expect(page.get_by_role("heading",name="Match dashboard")).to_be_visible()
         expect(page.get_by_role("link",name="View full scorecard")).to_have_attribute("href","https://chshare.link/scorecard/NEEqAV")
         page.get_by_role("button",name="Open navigation").click()
