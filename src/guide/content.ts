@@ -22,17 +22,17 @@ export type GuideStep = {
 export const steps: GuideStep[] = [
   {
     id: "club-setup", title: "Set up your club", shortTitle: "Club setup", icon: Cloud,
-    intro: "Start with a private club workspace, or join an existing club as a manager.",
+    intro: "Start with a private club workspace, or join an existing club as a manager or treasurer.",
     instructions: [
       "On the sign-in screen, select **Create account**, enter your email and a password of at least 8 characters, then choose **Create account**. Confirm your email if prompted and return to **Sign in**.",
       "In **Club workspaces**, enter a **Club name** under **Create a club** and choose **Create club**. If you already have local records on this browser, tick **Import records saved on this browser into the new club** only if you want to bring them in.",
-      "For an existing club, ask its owner for an **Invitation code**, paste it in **Join a club**, and select **Join club**. Open any existing club from **Your clubs**.",
-      "Club owners can use **Manage** → **Generate manager invitation** to invite other managers. Copy the code privately. An invitation is single-use, valid for 24 hours; use **Revoke** or **Remove access** when needed."
+      "For an existing club, open its private WhatsApp invitation link or paste the link/code under **Join a club**. Sign in or register, choose **Review invitation**, confirm the club and role, then **Accept invitation**.",
+      "Club owners: under **Your clubs**, choose **Manage**, select **Manager** or **Treasurer**, then **Create invitation** → **Share via WhatsApp** or **Copy link**. Links are single-use and expire after 48 hours. Owners can revoke pending invitations or remove active members."
     ],
     tip: "Use **Forgot password?** on the sign-in screen if you cannot remember your password. In local-only installations, you can use the app without signing in and set **Club name** in Overview.",
     figures: [
       {image:"signin",alt:"Actual sign-in screen with email, password, Sign in and Create account",labels:["Enter your email and password","Sign in","Create an account or reset your password"]},
-      {image:"clubs",alt:"Club workspaces showing a fictional club and creation and invitation forms",labels:["Open an existing club or Manage its access","Create a club","Join with an invitation code"]}
+      {image:"clubs",alt:"Club workspaces showing a fictional club and creation and invitation forms",labels:["Open an existing club or Manage its access","Create a club","Review and accept an invitation link or code"]}
     ]
   },
   {
@@ -125,7 +125,9 @@ export const steps: GuideStep[] = [
 ];
 
 export const faqs = [
-  {q:"Do players need their own account?",a:"No. A manager records availability, travel and payments for the club. Other people who need to manage the same workspace can create accounts and join with an owner-issued invitation; invited managers have full access to the club’s records."},
+  {q:"Can I forward a WhatsApp club invitation?",a:"No. Anyone with an unused private link could claim it after signing in. Send it directly to the intended person, not a group. It expires after 48 hours and can be revoked by the owner."},
+  {q:"Why can’t a manager edit car expenses?",a:"Managers organise travel; new cars added by a manager start at ₹0. The treasurer or owner enters the actual cost and settlement. Managers cannot remove rows containing financial records; ask the owner if needed."},
+  {q:"Do players need their own account?",a:"No. A manager records availability, travel and payments for the club. Other people who need to manage the same workspace can create accounts and join with an owner-issued invitation; Managers edit fixtures, roster, availability and travel; treasurers edit expense amounts, settlement and payments. Both can view club records and share summaries. Only owners manage membership and rename the club."},
   {q:"Can I manage more than one club?",a:"Yes. Use Clubs in the workspace sidebar to return to Club workspaces and open, create or join a different club. Each cloud club has its own records."},
   {q:"Do I need to enter the squad for every match?",a:"No. Add player also saves the name to the club roster. New match preloads the saved roster with Awaiting availability and resets match-specific travel and payment data."},
   {q:"Why is a self-travelling player paying less?",a:"Car expenses are pooled only among players actually assigned to a car. Self-travelling and undecided players pay no car share, but still pay their match share if included."},
@@ -135,6 +137,7 @@ export const faqs = [
   {q:"Why are expenses unallocated?",a:"Expenses cannot be split if no one is included in the match-fee split or if car expenses exist without assigned travellers. Check Share match fee and the Travel list first."},
   {q:"Will my records save automatically?",a:"Yes, after a short pause. Confirm Saved to cloud or Saved locally before closing. In cloud mode, clean workspaces check for updates every 15 seconds. If saving fails, Retry save; Export backup before Reload cloud records if you need to preserve unsaved changes."},
   {q:"Can I send payment requests or accept payments through the app?",a:"No. It calculates dues, tracks amounts you receive and generates WhatsApp-ready text. Use your usual payment method outside the app, then record it in Collections."},
-  {q:"Is my club's data public?",a:"The How to Use page is public and uses fictional sample data only. Cloud club records are private to signed-in club members. Local-only records are stored in that browser; club members with manager access can see and edit the full club data."},
+  {q:"Is my club's data public?",a:"The How to Use page is public and uses fictional sample data only. Cloud club records are private to signed-in club members. Local-only records are stored in that browser; club members can see club records, but edits are restricted to their assigned role. Only owners can manage membership."},
   {q:"What if a match is cancelled?",a:"Set Fixture status to Cancelled. You can keep the fixture for reference. Review any expenses or payments that already occurred; changing the status alone does not reverse them."}
 ];
+

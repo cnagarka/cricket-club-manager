@@ -233,7 +233,7 @@ def run(capture):
                 page.set_viewport_size({"width":1440,"height":1800})
             page.get_by_role("button",name="Clubs",exact=True).click()
             page.get_by_role("heading",name="Club workspaces").wait_for()
-            shot(page,"clubs",page.locator(".club-card"),[page.get_by_role("button",name="Manage",exact=True),page.get_by_role("button",name="Create club",exact=True),page.get_by_role("button",name="Join club",exact=True)])
+            shot(page,"clubs",page.locator(".club-card"),[page.get_by_role("button",name="Manage",exact=True),page.get_by_role("button",name="Create club",exact=True),page.get_by_role("button",name="Review invitation",exact=True)])
             assert page.get_by_role("link",name="How to Use").is_visible()
             page.get_by_role("link",name="How to Use").click()
             page.get_by_role("heading",name="Manage your cricket club with confidence.").wait_for()
