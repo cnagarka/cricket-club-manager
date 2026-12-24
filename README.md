@@ -55,11 +55,11 @@ See [mobile setup and test guide](mobile/README.md).
 4. Set Supabase Authentication URL Configuration's Site URL to the actual deployed HTTPS origin and add only that origin as an allowed redirect. Enable email/password authentication with email confirmation retained. Set up SMTP for production signup/recovery delivery before inviting external users.
 5. Sign up, confirm email, create a club, verify persistence on a second browser, test manager invitation and revocation using a second account. Use test records until complete.
 
-The owner issues single-use 24-hour manager invitation codes. Members can see and update only their own club's full fixture and payment snapshot. Direct writes and anonymous reads are denied by the database; stale writes are rejected with a revision check. Pending changes can be exported to JSON on a save failure before reloading. This MVP does not yet offer an audit trail, automated restore, offline queue, member-specific payment visibility, or native-mobile cloud sync.
+After the initial migration, apply `supabase/migrations/202612240002_role_invites.sql` once before releasing the feature. Owners issue single-use, revocable 48-hour manager or treasurer links and share them privately via WhatsApp. Existing managers retain membership but now have planning-only write access. All members can read their own club snapshot. Treasurers edit financial fields; managers edit planning fields, with financial row deletion protections. New cars added by managers start at zero until the owner or treasurer enters the expense. Direct writes and anonymous reads are denied by the database; stale writes are rejected with a revision check. Pending changes can be exported to JSON on a save failure before reloading. This MVP does not yet offer an audit trail, automated restore, offline queue, member-specific payment visibility, or native-mobile cloud sync.
 
 ## Project status
 
-The web app supports a local-only mode (without Supabase configuration) and a cloud mode with secure email authentication, private club workspaces, owner/manager access and revision-checked saves. In cloud mode, clean workspaces poll for remote updates every 15 seconds. Local records can be explicitly imported into a newly created cloud club. The native mobile MVP continues to use on-device AsyncStorage and is not yet connected to cloud accounts. No payment processing is performed. Sharing is initiated by the user.
+The web app supports a local-only mode (without Supabase configuration) and a cloud mode with secure email authentication, private club workspaces, owner/manager/treasurer access and revision-checked saves. In cloud mode, clean workspaces poll for remote updates every 15 seconds. Local records can be explicitly imported into a newly created cloud club. The native mobile MVP continues to use on-device AsyncStorage and is not yet connected to cloud accounts. No payment processing is performed. Sharing is initiated by the user.
 
 The mobile app is a source-code MVP, not a signed APK, TestFlight build or released store application. It still needs device testing, cloud sync, account security and store readiness.
 
@@ -93,3 +93,10 @@ The public `/how-to-use` page is a separate Vite HTML entry point, so viewing it
   npm run build
   ```
   The browser test uses an isolated mock Supabase endpoint and synthetic records, not production credentials or data. The production test builds into a temporary directory with fake credentials; use the real publishable hosting configuration for the final build.
+
+
+## Role invitation release and preview
+- Apply the migration to a **separate test Supabase project** before testing real email auth and cross-device invitations. Keep existing production DB unchanged until release approval. Existing unredeemed invitations retain their expiry and manager role.
+- `VITE_CCM_DEMO=true npm run dev` enables an isolated browser-only demo of invitation/member UX, with synthetic accounts and one sample club. Do not send demo invitation links to actual recipients. The production workflow does not set this flag.
+- SQL regression suite: on a disposable PostgreSQL instance use `supabase/tests/bootstrap_ci.sql`, both migrations in order, then `supabase/tests/access_control.sql` and `supabase/tests/role_invites.sql`. The CI bootstrap only emulates the Supabase auth UID and roles; never run it in a real Supabase project.
+- Release requires owner approval and staging authentication/redirect tests. After applying the migration to production, deploy the matching web app promptly; existing managers' previous unrestricted write access becomes role-limited.
