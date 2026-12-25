@@ -167,3 +167,67 @@ test("adding roster players skips those already on the match and keeps their rec
   assert.deepEqual(next.players[1],emptyMatch([{id:"b",name:"B"}]).players[0]);
   assert.equal(addRosterPlayers(next,[{id:"b",name:"B"}]),next);
 });
+
+test("mixed reimbursements and advances reconcile to the paise without charging self travellers",()=>{
+  const match=scenario();
+  match.fee=1000.01;
+  match.other=22.37;
+  match.players[4].shareMatch=false;
+  match.cars[0].reimbursement=450.01;
+  match.cars[1].reimbursement=750.03;
+  match.cars[1].method="separate";
+  match.players[0].paid=300;      // Advance exceeds net dues.
+  match.players[1].paid=125.25;   // Part payment.
+  match.players[2].paid=655.60;   // Fully paid after paise allocation.
+
+  const before=calculate(match);
+  assert.equal(before.feeTotal,1022.38);
+  assert.equal(before.travelTotal,1200.04);
+  assert.equal(before.total,2222.42);
+  assert.equal(before.unallocated,0);
+  assert.deepEqual(before.lines.map(r=>r.matchShare),[255.60,255.60,255.59,255.59,0]);
+  assert.deepEqual(before.lines.map(r=>r.travelShare),[400.02,400.01,400.01,0,0]);
+  assert.deepEqual(before.lines.map(r=>r.credit),[450.01,0,0,0,0]);
+  assert.deepEqual(before.lines.map(r=>r.separate),[0,750.03,0,0,0]);
+  assert.deepEqual(before.lines.map(r=>r.due),[205.61,655.61,655.60,255.59,0]);
+  assert.deepEqual(before.lines.map(r=>r.balance),[0,530.36,0,255.59,0]);
+  assert.deepEqual(before.lines.map(r=>r.overpaid),[94.39,0,0,0,0]);
+  assert.equal(before.totalDue,1772.41);
+  assert.equal(before.collected,1080.85);
+  assert.equal(before.outstanding,785.95);
+  assert.equal(before.separatePending,750.03);
+
+  // Paying the separately reimbursed driver must not count as player collections.
+  match.cars[1].reimbursed=true;
+  const settled=calculate(match);
+  assert.equal(settled.separatePending,0);
+  assert.equal(settled.totalDue,before.totalDue);
+  assert.equal(settled.collected,before.collected);
+  assert.equal(settled.outstanding,before.outstanding);
+
+  // Editing a car expense recalculates dues, never the advances already recorded.
+  match.cars[0].reimbursement=600.01;
+  const edited=calculate(match);
+  assert.equal(edited.travelTotal,1350.04);
+  assert.deepEqual(edited.lines.map(r=>r.travelShare),[450.02,450.01,450.01,0,0]);
+  assert.equal(edited.lines[0].credit,600.01);
+  assert.deepEqual(edited.lines.map(r=>r.paid),[300,125.25,655.60,0,0]);
+  assert.equal(edited.lines[0].overpaid,194.39);
+  assert.equal(edited.lines[2].balance,50);
+  assert.equal(edited.collected,before.collected);
+});
+
+test("car expenses with no assigned travellers remain visibly unallocated",()=>{
+  const match=emptyMatch([{id:"a",name:"Driver A"},{id:"b",name:"Player B"}]);
+  match.players.forEach(p=>{p.shareMatch=true;p.travel="Self";});
+  match.fee=300;
+  match.cars=[{id:"car",ownerId:"a",reimbursement:500.01,method:"separate",reimbursed:false,note:""}];
+  const result=calculate(match);
+  assert.equal(result.travellers.length,0);
+  assert.deepEqual(result.lines.map(r=>r.travelShare),[0,0]);
+  assert.equal(result.total,800.01);
+  assert.equal(result.totalDue,300);
+  assert.equal(result.unallocated,500.01);
+  assert.equal(result.separatePending,500.01);
+  assert.match(paymentSummary(match),/Unallocated expenses – ₹500\.01/);
+});
