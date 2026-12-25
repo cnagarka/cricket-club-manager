@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addRosterPlayers, addCarToMatch, canAddCar, calculate, createCar, defaultCarExpense, duplicateMatch, emptyMatch, paymentSummary } from "../src/model.ts";
+import { seasonDues, duesSummary, addRosterPlayers, addCarToMatch, canAddCar, calculate, createCar, defaultCarExpense, duplicateMatch, emptyMatch, paymentSummary } from "../src/model.ts";
 
 function scenario() {
   const match = emptyMatch(["Driver A","Driver B","Passenger","Self traveller","Non-traveller"].map((name,i)=>({ id: String(i), name })));
@@ -166,4 +166,18 @@ test("adding roster players skips those already on the match and keeps their rec
   assert.equal(next.players[0].paid,200);
   assert.deepEqual(next.players[1],emptyMatch([{id:"b",name:"B"}]).players[0]);
   assert.equal(addRosterPlayers(next,[{id:"b",name:"B"}]),next);
+});
+
+test("season dues add up unpaid shares and reimbursements across matches",()=>{
+  const make=(title:string,paid:number,status:"Completed"|"Cancelled"="Completed")=>{
+    const m={...emptyMatch([{id:"a",name:"A"},{id:"b",name:"B"}]),title,fee:200,status};
+    m.players=m.players.map((p,i)=>({...p,shareMatch:true,paid:i===0?paid:100}));
+    return m;
+  };
+  const car={id:"c",ownerId:"b",reimbursement:300,method:"separate" as const,reimbursed:false,note:""};
+  const d=seasonDues([make("One",0),{...make("Two",40),cars:[car]},make("Off",0,"Cancelled")]);
+  assert.deepEqual([d.totalOwes,d.totalClubOwes],[160,300]);
+  assert.deepEqual(d.players.map(p=>[p.name,p.owes,p.clubOwes,p.unpaid.length]),[["A",160,0,2],["B",0,300,0]]);
+  assert.match(duesSummary([make("One",0)],"Club"),/1\. A – ₹100 \(1 match\)/);
+  assert.match(duesSummary([],"Club"),/No pending dues/);
 });

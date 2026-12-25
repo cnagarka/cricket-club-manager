@@ -88,6 +88,32 @@ export function calculate(m:Match) {
   const unallocated=(feeMembers.length?0:feeTotal)+(travellers.length?0:travelTotal);
   return {feeMembers,travellers,feeTotal:feeTotal/100,travelTotal:travelTotal/100,total:(feeTotal+travelTotal)/100,lines,totalDue,collected,outstanding,separatePending,negative,unallocated:unallocated/100};
 }
+// What each player owes, and is owed, across all matches that were not cancelled.
+// Players are matched by name, so someone removed and re-added to the roster stays one row.
+export function seasonDues(matches:Match[]) {
+  const rows = new Map<string,{name:string; owes:number; clubOwes:number; unpaid:{label:string; date:string; amount:number}[]}>();
+  for (const m of matches) {
+    if (m.status === "Cancelled") continue;
+    for (const line of calculate(m).lines) {
+      const separate = m.cars.filter(c=>c.ownerId===line.p.id&&c.method==="separate"&&!c.reimbursed).reduce((s,c)=>s+cents(c.reimbursement),0);
+      const owes = cents(line.balance), clubOwes = separate + (line.p.payoutPaid ? 0 : cents(line.payout));
+      if (!owes && !clubOwes) continue;
+      const key = line.p.name.trim().toLowerCase();
+      const row = rows.get(key) || {name:line.p.name, owes:0, clubOwes:0, unpaid:[]};
+      row.owes += owes; row.clubOwes += clubOwes;
+      if (owes) row.unpaid.push({label:matchLabel(m), date:m.date, amount:owes/100});
+      rows.set(key,row);
+    }
+  }
+  const players = [...rows.values()].sort((a,b)=>b.owes-a.owes||a.name.localeCompare(b.name));
+  const totalOwes = players.reduce((s,r)=>s+r.owes,0)/100, totalClubOwes = players.reduce((s,r)=>s+r.clubOwes,0)/100;
+  return {players:players.map(r=>({...r,owes:r.owes/100,clubOwes:r.clubOwes/100})), totalOwes, totalClubOwes};
+}
+export function duesSummary(matches:Match[], clubName = "Cricket Club") {
+  const d = seasonDues(matches), owing = d.players.filter(p=>p.owes>0);
+  if (!owing.length) return "🏏 *"+clubName+" – Season Dues*\n\nNo pending dues.";
+  return ["🏏 *"+clubName+" – Season Dues*","",...owing.map((p,i)=>(i+1)+". "+p.name+" – "+rupees(p.owes)+" ("+p.unpaid.length+(p.unpaid.length===1?" match)":" matches)")),"","Total pending – "+rupees(d.totalOwes)].join("\n");
+}
 export function paymentSummary(m:Match, clubName = "Cricket Club") {
   const a=calculate(m);
   const lines=["🏏 *"+clubName+" – Match Contribution*",matchLabel(m)+" | "+dateLabel(m.date),m.venue?"Venue: "+m.venue:"","", "Match Fee – "+rupees(m.fee),...(m.other?["Other Expenses – "+rupees(m.other)]:[]),"Travel – "+rupees(a.travelTotal),"Total Expenses – "+rupees(a.total),"", "Individual Contribution:", ...a.lines.filter(r=>r.active).map((r,i)=>{
