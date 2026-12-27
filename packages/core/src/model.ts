@@ -2,7 +2,9 @@ export type Availability = "Awaiting" | "Available" | "Unavailable" | "Maybe";
 export type Travel = "Undecided" | "Self" | string;
 export type Player = { id:string; name:string; availability:Availability; shareMatch:boolean; travel:Travel; paid:number; payoutPaid:boolean; note:string };
 export type Car = { id:string; ownerId:string; reimbursement:number; method:"offset"|"separate"; reimbursed:boolean; note:string };
-export type Match = {id:string; title:string; opponent:string; date:string; time:string; venue:string; meeting:string; dress:string; notes:string; status:"Draft"|"Confirmed"|"Completed"|"Cancelled"; fee:number; other:number; players:Player[]; cars:Car[] };
+export type Enrollment = RosterPlayer & {amount:number; method:"offset"|"separate"|"sponsored"; paid:number};
+export type Tournament = {id:string; name:string; slot:number; count:number};
+export type Match = {tournament?:Tournament; enrollment?:Enrollment[]; id:string; title:string; opponent:string; date:string; time:string; venue:string; meeting:string; dress:string; notes:string; status:"Draft"|"Confirmed"|"Completed"|"Cancelled"; fee:number; other:number; players:Player[]; cars:Car[] };
 export type RosterPlayer = {id:string; name:string};
 export type State = {clubName:string;defaultCarExpense?:number;matches:Match[]; roster:RosterPlayer[]; selected:string};
 // Native clients configure their platform RNG before creating any records.
@@ -60,7 +62,25 @@ export const dateLabel=(date:string)=>{
   const value = new Date(date+"T12:00:00");
   return Number.isNaN(value.getTime()) ? date : value.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
 };
-export const matchLabel=(m:Match)=>m.title.trim()|| (m.opponent.trim()?"vs "+m.opponent:"Untitled fixture");
+export function installments(payers:Enrollment[],slot:number,count:number):Enrollment[]{
+  // Rotate remainder paise so both payer totals and match totals stay balanced.
+  let start=0;
+  return payers.map(p=>{
+    const total=cents(p.amount), remainder=total%count;
+    const amount=Math.floor(total/count)+Number((slot-1-start+count)%count<remainder);
+    start=(start+remainder)%count;
+    return {...p,amount:amount/100,paid:0};
+  });
+}
+export function tournamentMatches(name:string,count:number,roster:RosterPlayer[],payers:Enrollment[]){
+  const id=uid();
+  return Array.from({length:count},(_,i)=>({...emptyMatch(roster),
+    tournament:{id,name,slot:i+1,count},enrollment:installments(payers,i+1,count)}));
+}
+export const matchLabel=(m:Match)=>m.tournament
+  ? m.tournament.name+" · Match "+m.tournament.slot+" of "+m.tournament.count+
+    (m.title.trim()?" · "+m.title:m.opponent.trim()?" vs "+m.opponent:"")
+  : m.title.trim()|| (m.opponent.trim()?"vs "+m.opponent:"Untitled fixture");
 function split(total:number, people:Player[]):Map<string,number>{
   const n=people.length;
   return new Map(people.map((p,i)=>[p.id, n?Math.floor(total/n)+(i<total%n?1:0):0]));
@@ -68,7 +88,9 @@ function split(total:number, people:Player[]):Map<string,number>{
 export function calculate(m:Match) {
   const feeMembers=m.players.filter(p=>p.shareMatch);
   const travellers=m.players.filter(p=>m.cars.some(c=>c.id===p.travel));
-  const feeTotal=cents(m.fee)+cents(m.other);
+  const entries=m.enrollment??[];
+  const enrollmentTotal=entries.reduce((s,e)=>s+(e.method==="sponsored"?0:cents(e.amount)),0);
+  const feeTotal=cents(m.fee)+cents(m.other)+enrollmentTotal;
   const travelTotal=m.cars.reduce((sum,c)=>sum+cents(c.reimbursement),0);
   const feeShares=split(feeTotal,feeMembers), travelShares=split(travelTotal,travellers);
   const lines=m.players.map(p=>{
@@ -76,25 +98,38 @@ export function calculate(m:Match) {
     const owned=m.cars.filter(c=>c.ownerId===p.id);
     const credit=owned.filter(c=>c.method==="offset").reduce((sum,c)=>sum+cents(c.reimbursement),0);
     const separate=owned.filter(c=>c.method==="separate").reduce((sum,c)=>sum+cents(c.reimbursement),0);
-    const net=matchShare+travelShare-credit, due=Math.max(net,0), payout=Math.max(-net,0);
+    // Apply car credits first. Enrollment never changes a car payout.
+    const gross=matchShare+travelShare-credit;
+    const payer=entries.find(e=>e.id===p.id&&e.method==="offset");
+    const adjustment=payer?Math.min(Math.max(0,gross),Math.max(0,cents(payer.amount)-cents(payer.paid))):0;
+    const net=gross-adjustment, due=Math.max(net,0), payout=Math.max(-net,0);
     const paid=cents(p.paid);
-    return {p,matchShare:matchShare/100,travelShare:travelShare/100,credit:credit/100,separate:separate/100,due:due/100,payout:payout/100,paid:paid/100,balance:Math.max(0,due-paid)/100,overpaid:Math.max(0,paid-due)/100,active:p.shareMatch||travellers.some(t=>t.id===p.id)||owned.length>0||paid>0};
+    return {p,adjustment:adjustment/100,matchShare:matchShare/100,travelShare:travelShare/100,credit:credit/100,separate:separate/100,due:due/100,payout:payout/100,paid:paid/100,balance:Math.max(0,due-paid)/100,overpaid:Math.max(0,paid-due)/100,active:p.shareMatch||travellers.some(t=>t.id===p.id)||owned.length>0||paid>0};
   });
+  const enrollment=entries.map(e=>{
+    const adjustment=lines.find(l=>l.p.id===e.id)?.adjustment??0;
+    const remaining=e.method==="sponsored"?0:cents(e.amount)-cents(adjustment)-cents(e.paid);
+    return {...e,adjustment,remaining:remaining/100};
+  });
+  const enrollmentPending=enrollment.reduce((s,e)=>s+cents(e.remaining),0)/100;
   const totalDue=lines.reduce((s,r)=>s+cents(r.due),0)/100;
   const collected=lines.reduce((s,r)=>s+cents(r.paid),0)/100;
   const outstanding=lines.reduce((s,r)=>s+cents(r.balance),0)/100;
   const separatePending=m.cars.filter(c=>c.method==="separate"&&!c.reimbursed).reduce((s,c)=>s+cents(c.reimbursement),0)/100;
   const negative=lines.reduce((s,r)=>s+(r.p.payoutPaid?0:cents(r.payout)),0)/100;
   const unallocated=(feeMembers.length?0:feeTotal)+(travellers.length?0:travelTotal);
-  return {feeMembers,travellers,feeTotal:feeTotal/100,travelTotal:travelTotal/100,total:(feeTotal+travelTotal)/100,lines,totalDue,collected,outstanding,separatePending,negative,unallocated:unallocated/100};
+  return {enrollment,enrollmentPending,enrollmentTotal:enrollmentTotal/100,feeMembers,travellers,feeTotal:feeTotal/100,travelTotal:travelTotal/100,total:(feeTotal+travelTotal)/100,lines,totalDue,collected,outstanding,separatePending,negative,unallocated:unallocated/100};
 }
 export function paymentSummary(m:Match, clubName = "Cricket Club") {
   const a=calculate(m);
-  const lines=["🏏 *"+clubName+" – Match Contribution*",matchLabel(m)+" | "+dateLabel(m.date),m.venue?"Venue: "+m.venue:"","", "Match Fee – "+rupees(m.fee),...(m.other?["Other Expenses – "+rupees(m.other)]:[]),"Travel – "+rupees(a.travelTotal),"Total Expenses – "+rupees(a.total),"", "Individual Contribution:", ...a.lines.filter(r=>r.active).map((r,i)=>{
+  const lines=["🏏 *"+clubName+" – Match Contribution*",matchLabel(m)+" | "+dateLabel(m.date),m.venue?"Venue: "+m.venue:"","", "Match Fee – "+rupees(m.fee),...(m.other?["Other Expenses – "+rupees(m.other)]:[]),...(a.enrollmentTotal?["Enrollment – "+rupees(a.enrollmentTotal)]:[]),"Travel – "+rupees(a.travelTotal),"Total Expenses – "+rupees(a.total),"", "Individual Contribution:", ...a.lines.filter(r=>r.active).map((r,i)=>{
     const driver=m.cars.some(c=>c.ownerId===r.p.id);
     const status=r.balance===0&&r.due>0?"✅":r.paid>0?"🟡":r.due===0?"—":"⬜";
     return (i+1)+". "+r.p.name+" – "+rupees(r.due)+(driver?" 🚗":"")+" "+status+(r.paid>0&&r.balance>0?" ("+rupees(r.paid)+" paid; "+rupees(r.balance)+" pending)":"")+(r.payout?" | payout "+rupees(r.payout)+(r.p.payoutPaid?" ✅":" pending"):"")+(r.overpaid?" | excess "+rupees(r.overpaid):"");
   }),"", "Collected – "+rupees(a.collected),"Pending Collections – "+rupees(a.outstanding)];
+  if(a.enrollment.length) lines.push("", "Enrollment:", ...a.enrollment.map(e=>
+    e.name+" – "+rupees(e.amount)+(e.method==="sponsored"?" sponsored":
+      " | credit "+rupees(e.adjustment)+" | returned "+rupees(e.paid)+" | pending "+rupees(e.remaining))));
   if(m.cars.length) lines.push("","Car reimbursements:",...m.cars.map(c=>{const p=m.players.find(p=>p.id===c.ownerId);return (p?.name||"Unknown owner")+" – "+rupees(c.reimbursement)+" "+(c.method==="offset"?"(adjusted in dues)":c.reimbursed?"✅ paid":"⬜ to reimburse")}));
   if(a.unallocated) lines.push("⚠ Unallocated expenses – "+rupees(a.unallocated));
   return lines.filter((s,i)=>s!==""||i>2).join("\n");
