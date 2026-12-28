@@ -60,9 +60,4 @@ jobs:
       - name: Apply migrations and run SQL tests
         env:
           PGPASSWORD: ci_only
-        run: |
-          set -euo pipefail
-          for file in supabase/tests/bootstrap_ci.sql supabase/migrations/*.sql \
-            supabase/tests/access_control.sql supabase/tests/role_invites.sql supabase/tests/hardening.sql; do
-            psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f "$file"
-          done
+        run: bash supabase/tests/run_ci.sh
