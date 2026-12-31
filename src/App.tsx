@@ -1,7 +1,7 @@
 import {EnrollmentPanel,TournamentPanel} from "./Tournament";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {CalendarDays, Users, CarFront, Wallet, LayoutDashboard, Plus, Check, Copy, MessageCircle, MapPin, Clock3, ChevronDown, Trash2, CircleCheck, AlertTriangle, Menu, X, Search, Save, ArrowUpRight, History, CheckCircle2, RefreshCw, Settings2, Shirt, Coins, UserRoundPlus, BookOpen} from "lucide-react";
-import {type Availability, type Car, type Match, type Player, type State, emptyMatch, duplicateMatch, addRosterPlayers, freshState, uid, createCar, addCarToMatch, canAddCar, defaultCarExpense, calculate, rupees, dateLabel, matchLabel, paymentSummary, fixtureSummary} from "./model";
+import {type Availability, type Car, type Match, type Player, type State, emptyMatch, duplicateMatch, addRosterPlayers, freshState, uid, createCar, addCarToMatch, canAddCar, defaultCarExpense, managerAvailabilityPatch, calculate, rupees, dateLabel, matchLabel, paymentSummary, fixtureSummary} from "./model";
 import {readRecords, writeRecords} from "./storage";
 import type {StorageAdapter} from "./cloud";
 import {canPlan,canFinance,roleLabel,type ClubRole} from "./invitations";
@@ -109,7 +109,7 @@ export default function Home({adapter=localStorageAdapter,onLeave,role="owner"}:
     setCarOwner("");setError("");setNotice(finance?"Car added with "+rupees(car.reimbursement)+" expense.":"Car added. Treasurer can set the expense.");
   };
   const removeCar=(c:Car)=>{if(!plan||!m||!window.confirm("Remove this car? Its travellers will become undecided."))return;if(!finance&&(c.reimbursement||c.reimbursed||c.method!=="offset")){setNotice("Ask the owner to remove a car with financial records.");return}patch({cars:m.cars.filter(x=>x.id!==c.id),players:m.players.map(p=>p.travel===c.id?{...p,travel:"Undecided"}:p)})};
-  const markAvailable=(p:Player,v:Availability)=>patchPlayer(p.id,{availability:v,...(v==="Available"?{shareMatch:true}:v==="Unavailable"?{shareMatch:false,travel:"Undecided"}:{})});
+  const markAvailable=(p:Player,v:Availability)=>patchPlayer(p.id,managerAvailabilityPatch(v));
   const copy=async(text:string)=>{try{await navigator.clipboard.writeText(text);setCopied(true);setTimeout(()=>setCopied(false),2000)}catch{setNotice("Select the summary text and copy it manually.")}};
   if(!state||!m||!a)return <div className="loading"><div className="brand-mark">CC</div><h1>Cricket Club Manager</h1><p>{loadError||"Loading your club workspace…"}</p>{loadError&&<button className="primary" onClick={load}><RefreshCw size={16}/> Retry</button>}{onLeave&&<button className="outline" onClick={onLeave}>Return to clubs</button>}</div>;
   const available=m.players.filter(p=>p.availability==="Available");

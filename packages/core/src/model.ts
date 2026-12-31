@@ -32,6 +32,13 @@ export function addCarToMatch(match: Match, car: Car): Match {
   if (!canAddCar(match, car.ownerId) || match.cars.some(c => c.id === car.id)) return match;
   return {...match,cars:[...match.cars,car],players:match.players.map(p=>p.id===car.ownerId?{...p,travel:car.id}:p)};
 }
+// Existing staff planning action, not an advisory player self-service response.
+// Keep payment, payout, notes and other fields outside this patch.
+export function managerAvailabilityPatch(availability:Availability): Pick<Player,"availability"> & Partial<Pick<Player,"shareMatch"|"travel">> {
+  if (availability==="Available") return {availability,shareMatch:true};
+  if (availability==="Unavailable") return {availability,shareMatch:false,travel:"Undecided"};
+  return {availability};
+}
 export function emptyMatch(roster:RosterPlayer[]):Match {
   return { id: uid(), title:"", opponent:"", date:"", time:"", venue:"", meeting:"",dress:"Colour", notes:"", status:"Draft", fee:0, other:0, cars:[], players: roster.map(p=>({ ...p,availability:"Awaiting",shareMatch:false,travel:"Undecided",paid:0,payoutPaid:false,note:"" })) };
 }
