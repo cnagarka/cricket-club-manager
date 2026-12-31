@@ -5,7 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import * as Crypto from "expo-crypto";
 import * as Clipboard from "expo-clipboard";
 import {
-  calculate, createCar, addCarToMatch, canAddCar, defaultCarExpense, dateLabel, emptyMatch, fixtureSummary, freshState, matchLabel, paymentSummary, rupees, setIdFactory, uid,
+  calculate, createCar, addCarToMatch, canAddCar, defaultCarExpense, managerAvailabilityPatch, dateLabel, emptyMatch, fixtureSummary, freshState, matchLabel, paymentSummary, rupees, setIdFactory, uid,
   type Availability, type Car, type Match, type Player, type State
 } from "@cricket-club/core";
 import { readClubState, writeClubState } from "./storage";
@@ -98,7 +98,7 @@ function Manager(){
     });
     if(carOwner===p.id)setCarOwner("");
   });
-  const markAvailability=(p:Player,v:Availability)=>player(p.id,{availability:v,...(v==="Available"?{shareMatch:true}:v==="Unavailable"?{shareMatch:false,travel:"Undecided"}:{})});
+  const markAvailability=(p:Player,v:Availability)=>player(p.id,managerAvailabilityPatch(v));
   const addCar=()=>{
     if(!m||!state||!selectedCarOwner)return;
     const c=createCar(selectedCarOwner,defaultCarExpense(state));
