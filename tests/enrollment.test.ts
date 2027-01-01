@@ -54,3 +54,32 @@ test("car credit stays independent and cash already returned cannot be credited 
   assert.equal(a.lines[1].travelShare,500);
   assert.equal(a.enrollmentPending,0);
 });
+
+test("tournament remainder paise stay balanced across fixtures without carrying payments forward",()=>{
+  const payers:Enrollment[]=[
+    {id:"synthetic-a",name:"Synthetic A",amount:100.03,method:"offset",paid:10},
+    {id:"synthetic-b",name:"Synthetic B",amount:200.03,method:"separate",paid:20},
+    {id:"synthetic-c",name:"Synthetic C",amount:0.01,method:"offset",paid:0},
+    {id:"synthetic-d",name:"Synthetic D",amount:0,method:"sponsored",paid:0},
+  ];
+  const original=structuredClone(payers);
+  const syntheticRoster=payers.map(({id,name})=>({id,name}));
+  const matches=tournamentMatches("Synthetic Cup",4,syntheticRoster,payers);
+  // Seven remainder paise must be spread across the four fixtures, not
+  // front-loaded by each payer independently.
+  const totals=matches.map(m=>cents(calculate(m).enrollmentTotal));
+  assert.equal(totals.reduce((sum,total)=>sum+total,0),30007);
+  assert.ok(Math.max(...totals)-Math.min(...totals)<=1);
+  for(const [i,p] of payers.entries()){
+    const portions=matches.map(m=>m.enrollment[i]);
+    const amounts=portions.map(e=>cents(e.amount));
+    assert.equal(amounts.reduce((sum,amount)=>sum+amount,0),cents(p.amount));
+    assert.ok(Math.max(...amounts)-Math.min(...amounts)<=1);
+    for(const e of portions){
+      assert.equal(e.id,p.id);
+      assert.equal(e.method,p.method);
+      assert.equal(e.paid,0);
+    }
+  }
+  assert.deepEqual(payers,original);
+});
